@@ -1,0 +1,7 @@
+# Only what the page loads is published.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/data/
+!/logos/

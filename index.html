@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WipEout ship viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#090b10; --panel:#0e1219; --line:#1f2733; --text:#e6ebf2; --dim:#7f8a9c;
+    --accent:#ffb400; --accent2:#e6ebf2; --a:255,180,0; --ink:#0a0c10;
+    --cut: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+  * { box-sizing: border-box; }
+  html, body { height:100%; margin:0; background:var(--bg); color:var(--text);
+    font: 13px/1.4 "Segoe UI", system-ui, sans-serif; overflow:hidden; }
+  button { font:inherit; cursor:pointer; border:0; transition: background-color .25s, color .25s; }
+  .bm { display:inline-block; background:currentColor; vertical-align:middle;
+    -webkit-mask-size:100% 100%; mask-size:100% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
+  #app { display:grid; grid-template-columns: 250px 1fr; height:100%; }
+  aside { background:linear-gradient(180deg, rgba(var(--a),.07), transparent 38%), var(--panel);
+    border-right:1px solid rgba(var(--a),.35); display:flex; flex-direction:column; min-height:0; overflow-y:auto; transition: border-color .3s; }
+  h1 { margin:0; padding:16px 16px 12px; color:var(--accent); line-height:1; display:flex; align-items:center; gap:10px; }
+  h1::before { content:""; width:5px; height:22px; background:var(--accent); transform:skewX(-14deg); }
+  #games, #platform { display:flex; gap:3px; margin:0 12px 12px; }
+  #platform { margin-top:-6px; } #platform:empty { display:none; }
+  #games select { appearance:none; width:100%; background:rgba(255,255,255,.05) linear-gradient(45deg, transparent 50%, var(--accent) 50%) no-repeat right 12px center / 8px 8px;
+    color:var(--text); border:0; border-left:4px solid var(--accent); padding:9px 30px 9px 12px; font:600 14px/1.2 "Segoe UI", system-ui, sans-serif;
+    letter-spacing:.04em; cursor:pointer; clip-path:var(--cut); transition:border-color .25s; }
+  #games select:focus-visible { outline:1px solid var(--accent); }
+  #games option { background:#0e1219; color:var(--text); }
+  #games button, #platform button { flex:1; display:flex; align-items:center; justify-content:center; min-height:28px; background:rgba(255,255,255,.05); color:var(--dim); padding:7px 2px 6px; text-align:center;
+    clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+  #games button:hover, #platform button:hover { color:var(--text); }
+  #games button.on, #platform button.on { background:var(--accent); color:var(--ink); }
+  #teams { overflow:auto; flex:1; padding:0 12px 10px; display:grid; gap:3px; align-content:start; }
+  #teams.pick { gap:10px; }
+  #teams label { display:grid; gap:4px; color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
+  #teams select { appearance:none; width:100%; background:rgba(255,255,255,.05) linear-gradient(45deg, transparent 50%, var(--accent) 50%) no-repeat right 12px center / 8px 8px;
+    color:var(--text); border:0; border-left:4px solid var(--accent); padding:9px 30px 9px 12px; font:600 14px/1.2 "Segoe UI", system-ui, sans-serif;
+    letter-spacing:.04em; cursor:pointer; clip-path:var(--cut); transition:border-color .25s; }
+  #teams select:focus-visible { outline:1px solid var(--accent); }
+  #teams option { background:#0e1219; color:var(--text); }
+  #teams button { display:flex; align-items:center; width:100%; text-align:left; background:rgba(255,255,255,.035); color:var(--text);
+    padding:7px 12px 6px 14px; clip-path:var(--cut); position:relative; min-height:34px; }
+  #teams button::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:rgba(var(--a),.35); }
+  #teams button:hover { background:rgba(var(--a),.16); }
+  #teams button.on { background:var(--accent); color:var(--ink); }
+  #teams button.on::before { background:var(--ink); }
+  #fe { margin-top:12px; width:max-content; min-width:250px; pointer-events:auto; display:grid; gap:5px; font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
+  #fe:empty { display:none; }
+  #fe .row { width:250px; display:grid; grid-template-columns:74px 1fr 30px; gap:8px; align-items:center; }
+  #fe .bar { height:6px; background:rgba(255,255,255,.08); clip-path:polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+  #fe .bar i { display:block; height:100%; background:var(--accent); transition:width .25s, background .25s; }
+  #fe .num { color:var(--text); text-align:right; font-variant-numeric:tabular-nums; }
+  #fe .row.over .num { color:#ff4a4a; } #fe .row.over .bar i { background:#ff4a4a; }
+#fe p { margin:6px 0 0; width:340px; text-transform:none; letter-spacing:0; font-size:11.5px; line-height:1.45; color:var(--dim); }
+  #fe .pads { display:flex; align-items:center; gap:8px; margin-top:4px; color:var(--text); }
+  #fe .pads button { width:22px; height:20px; background:rgba(255,255,255,.08); color:var(--text); padding:0; }
+  #fe .pads button:hover { background:var(--accent); color:var(--ink); }
+  .opts { border-top:1px solid var(--line); padding:12px 16px 14px; display:grid; gap:6px; color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+  .opts label { display:flex; gap:8px; align-items:center; cursor:pointer; }
+  .opts input { accent-color: var(--accent); }
+  main { position:relative; min-width:0; background:var(--bg); }
+  canvas#gl { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  canvas#gl.drag { cursor:grabbing; }
+  #top { position:absolute; left:24px; top:18px; right:20px; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; gap:16px; }
+  #title { color:var(--text); line-height:1; min-height:38px; font-size:30px; font-weight:700; letter-spacing:.04em; }
+  #info { flex:none; width:max-content; max-width:100%; box-sizing:border-box; background:rgba(214,220,230,.05); padding:12px 16px 12px; border-radius:3px; backdrop-filter:blur(3px); }
+  #titlerow { display:flex; align-items:center; gap:14px; }
+  #titleLogo { height:38px; max-width:190px; object-fit:contain; }
+  #titleLogo:not([src]) { display:none; }
+  #titlebar { height:4px; width:120px; margin:8px 0 7px; background:linear-gradient(90deg, var(--accent) 0 70%, var(--accent2) 70% 100%); transform:skewX(-30deg); transform-origin:left; }
+  #stats { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
+  #variants { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; pointer-events:auto; max-width:60%; }
+  #variants button, #modes button, #classes button { background:rgba(12,15,21,.82); color:var(--dim); padding:7px 14px 6px; clip-path:var(--cut);
+    box-shadow: inset 0 -2px 0 rgba(var(--a),.3); }
+  #variants button:hover, #modes button:hover, #classes button:hover { color:var(--text); background:rgba(var(--a),.18); }
+  #variants button.on, #modes button.on, #classes button.on { background:var(--accent); color:var(--ink); box-shadow:none; }
+  #classes button { padding:5px 11px 4px; }
+  #sheets { display:none !important; position:absolute; right:20px; bottom:16px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+  #sheets figure { margin:0; }
+  #aboutLink { position:absolute; right:20px; bottom:14px; color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.12em; text-decoration:none; border-bottom:1px solid rgba(var(--a),.5); padding-bottom:1px; }
+  #aboutLink:hover, #aboutLink:focus-visible { color:var(--text); border-color:var(--accent); outline:none; }
+  #about { width:min(460px, calc(100vw - 40px)); background:#0e1219; color:var(--text); border:1px solid rgba(var(--a),.5); border-radius:3px; padding:20px 22px 16px; font-size:13px; line-height:1.5; }
+  #about::backdrop { background:rgba(0,0,0,.6); }
+  #about h2 { margin:0 0 10px; font-size:15px; text-transform:uppercase; letter-spacing:.1em; color:var(--accent); }
+  #about p { margin:0 0 10px; color:var(--dim); } #about b { color:var(--text); }
+  #about form { text-align:right; margin:4px 0 0; }
+  #about button { background:var(--accent); color:var(--ink); padding:6px 14px; text-transform:uppercase; letter-spacing:.1em; font-size:11px; }
+  #sheets img { display:block; width:48px; height:48px; border:1px solid rgba(var(--a),.4); background:#000; transition: width .15s, height .15s; }
+  #sheets img:hover { width:256px; height:256px; }
+  #motion { position:absolute; left:50%; bottom:40px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; width:max-content; max-width:72%; }
+  #modes, #classes { display:flex; gap:4px; flex-wrap:wrap; justify-content:center; }
+  #speed { display:none; height:44px; }
+  #readout { color:var(--text); font-size:12px; text-align:center; text-shadow:0 1px 3px #000; min-height:16px; font-variant-numeric:tabular-nums; text-transform:uppercase; letter-spacing:.08em; }
+  #hint { position:absolute; left:24px; bottom:14px; color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.1em; }
+  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
+    color:var(--dim); padding:40px; pointer-events:none; white-space:pre-line; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1 id="brand">Ships</h1>
+    <div id="games"></div>
+    <div id="platform"></div>
+    <div id="teams"></div>
+    <div class="opts">
+      <label><input type="checkbox" id="oSpin" checked> Auto-rotate</label>
+      <label><input type="checkbox" id="oTex" checked> Textures</label>
+      <label><input type="checkbox" id="oEnv" checked> Reflections</label>
+      <label><input type="checkbox" id="oGlow" checked> Lights &amp; glass</label>
+      <label><input type="checkbox" id="oFloor" checked> Grid floor</label>
+      <label><input type="checkbox" id="oWire"> Wireframe</label>
+    </div>
+  </aside>
+  <main>
+    <canvas id="gl"></canvas>
+    <div id="top">
+      <div id="info"><div id="titlerow"><div id="title"></div><img id="titleLogo" alt=""></div><div id="titlebar"></div><div id="stats"></div><div id="fe"></div></div>
+      <div id="variants"></div>
+    </div>
+    <div id="hint">Drag to orbit · scroll to zoom · right-drag to pan · ← → switch ship</div>
+    <div id="motion"><canvas id="speed" height="44"></canvas><div id="readout"></div><div id="classes"></div><div id="modes"></div></div>
+    <div id="sheets"></div>
+    <a id="aboutLink" href="#" role="button">About</a>
+    <dialog id="about">
+      <h2>About this viewer</h2>
+      <p><b>Unofficial.</b> This is a fan-made tool. It is not affiliated with, endorsed by or supported by Sony Interactive Entertainment or the studios behind WipEout.</p>
+      <p><b>Game assets.</b> The ship models, textures, logos, fonts and statistics shown here are read from the files of WipEout, WipEout 64, WipEout Pure, WipEout Pulse, WipEout HD Fury and WipEout 2048. They remain the property of their owners. WipEout and the team names and logos are trademarks of their respective owners.</p>
+      <p><b>AI.</b> The viewer and the scripts that read the game files were written with the help of an AI assistant (Claude, by Anthropic). Where a rendering detail could not be read from the game files it was inferred, so the ships may not match the games exactly.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <div id="msg"></div>
+  </main>
+</div>
+
+<script>
+var SHIP_INDEX = null, SHIP_GAMES = [];
+function SHIP_GAME(g) { SHIP_GAMES.push(g); }
+</script>
+<script src="data/index.js" onerror="void 0"></script>
+<script src="data/stats.js" onerror="void 0"></script>
+<script src="data/ui_fonts.js" onerror="void 0"></script>
+<script src="data/teams.js" onerror="void 0"></script>
+<script src="data/wipeout1/index.js" onerror="void 0"></script>
+<script src="data/wipeout64/index.js" onerror="void 0"></script>
+<script src="data/wipeout3/index.js" onerror="void 0"></script>
+<script src="data/pure/index.js" onerror="void 0"></script>
+<script src="data/pulsepsp/index.js" onerror="void 0"></script>
+<script src="data/hd/index.js" onerror="void 0"></script>
+<script src="data/hd/env.js" onerror="void 0"></script>
+<script src="data/hdvita/index.js" onerror="void 0"></script>
+<script src="data/2048/index.js" onerror="void 0"></script>
+<script>
+if (SHIP_INDEX && SHIP_INDEX.length) SHIP_GAMES.unshift({ id: 'pulse', name: 'Pulse', teams: SHIP_INDEX });
+const GAME_ORDER = ['wipeout1', 'wipeout64', 'wipeout3', 'pure', 'pulsepsp', 'pulse', 'hd', 'hdvita', '2048'];
+SHIP_GAMES.sort((a, b) => GAME_ORDER.indexOf(a.id) - GAME_ORDER.indexOf(b.id));
+// One tab per title; a game that exists on two platforms gets a toggle under the tabs.
+const PLATFORMS = { pulse: ['Pulse', 'PS2'], pulsepsp: ['Pulse', 'PSP'], hd: ['Fury', 'PS3'], hdvita: ['Fury', 'Vita'] };
+// The Vita copy of the Fury ships shares the PS3 game's fonts, team logos and sky map.
+const ASSET_GAME = { hdvita: 'hd' }, assetGame = id => ASSET_GAME[id] || id;
+for (const g of SHIP_GAMES) { const p = PLATFORMS[g.id]; g.title = p ? p[0] : g.name; g.platform = p ? p[1] : ''; }
+const TITLES = [...new Set(SHIP_GAMES.map(g => g.title))];
+let platformPick = { Pulse: 'PS2' }, zoneRace = false;      // last platform chosen, per title
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ------------------------------------------------------------------ in-game bitmap fonts
+// Glyph sheets and metrics come from the games' own .fnt files (see extract_fonts.py).
+const BM = {};        // font key -> { f, mask }
+let fontGame = null;   // game whose fonts the page is using
+function fontFor(role, game) {
+  if (typeof UI_FONTS === 'undefined') return null;
+  const set = UI_FONTS.games[assetGame(game || fontGame)] || UI_FONTS.games['2048'];
+  return set ? BM[set[role]] : null;
+}
+function setFontGame(id) { fontGame = id; document.querySelectorAll('[data-bm]').forEach(redraw); speedText = null; }
+function glyph(f, ch) { return f.glyphs[ch] || f.glyphs[ch.toUpperCase()] || f.glyphs[' ']; }
+function drawText(ctx, B, text, x, y) {
+  for (const ch of text) {
+    const g = glyph(B.f, ch);
+    if (!g) continue;
+    if (g[2] && g[3]) ctx.drawImage(B.mask, g[0], g[1], g[2], g[3], x + g[5], y, g[2], g[3]);
+    x += g[4];
+  }
+  return x;
+}
+function textWidth(B, text) { let w = 0; for (const ch of text) { const g = glyph(B.f, ch); if (g) w += g[4]; } return w; }
+function redraw(el) {
+  const B = fontFor(el.dataset.bm, el.dataset.game), text = el.dataset.text || '';
+  if (!B) { el.textContent = text; return; }
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, textWidth(B, text) + 2); c.height = B.f.line + 2;
+  drawText(c.getContext('2d'), B, text, 1, 1);
+  // B.f.ui: these wide display faces are drawn smaller so labels fit the same buttons
+  const h = Math.round(+(el.dataset.px || B.f.height) * (B.f.ui || 1) * c.height / (B.f.height + 2)), s = document.createElement('span'), url = 'url(' + c.toDataURL() + ')';
+  s.className = 'bm'; s.style.width = Math.round(c.width * h / c.height) + 'px'; s.style.height = h + 'px';
+  s.style.webkitMaskImage = url; s.style.maskImage = url;
+  el.textContent = ''; el.appendChild(s); el.setAttribute('aria-label', text);
+}
+function bm(el, role, text, px, game) { el.dataset.bm = role; el.dataset.text = text; if (px) el.dataset.px = px; if (game) el.dataset.game = game; redraw(el); }
+function initFonts() {
+  if (typeof UI_FONTS === 'undefined') return;
+  for (const role in UI_FONTS.fonts) {
+    const f = UI_FONTS.fonts[role], im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = f.w; c.height = f.h;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, f.w, f.h);
+      for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = d.data[i]; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; }
+      x.putImageData(d, 0, 0);
+      f.line = Math.max(f.height, ...Object.values(f.glyphs).map(g => g[3]));   // descenders reach below the line height
+      BM[role] = { f, mask: c };
+      document.querySelectorAll('[data-bm]').forEach(redraw);
+      speedText = null;
+    };
+    im.src = f.sheet;
+  }
+}
+let speedText = null;
+function drawSpeed(text) {   // big HUD-font readout, tinted with the team colour
+  const c = $('speed'), B = fontFor('hud');
+  if (!B || !text) { c.style.display = 'none'; speedText = text; return; }
+  if (text === speedText) return;
+  speedText = text;
+  c.style.display = 'block';
+  c.width = textWidth(B, text) + 4; c.height = B.f.line + 4;
+  const x = c.getContext('2d');
+  drawText(x, B, text, 2, 2);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+  x.fillRect(0, 0, c.width, c.height);
+}
+
+// ------------------------------------------------------------------ team colour theme
+// Picked from the ship's own paint: the two strongest hues in its main texture.
+const themeNow = new Float32Array([1, 0.7, 0]), themeGoal = [1, 0.7, 0];
+function hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(hh * 60 + 360) % 360, s, l];
+}
+function rgb(hh, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
+  return [r + m, g + m, b + m].map(v => Math.round(v * 255));
+}
+function themeFromImages(list) {   // [[image, weight], ...]
+  const N = 64, BINS = 24, wt = new Float64Array(BINS), hs = new Float64Array(BINS), ss = new Float64Array(BINS);
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  let total = 0;
+  for (const [img, share] of list) {
+    x.clearRect(0, 0, N, N); x.drawImage(img, 0, 0, N, N);
+    const d = x.getImageData(0, 0, N, N).data;
+    for (let i = 0; i < d.length; i += 4) {
+      const [hh, s, l] = hsl(d[i], d[i + 1], d[i + 2]);
+      if (l < 0.06) continue;
+      total += share;
+      if (s < 0.22 || l < 0.1 || l > 0.9) continue;
+      const k = Math.floor(hh / 360 * BINS) % BINS, w = s * (1 - Math.abs(2 * l - 1)) * share;
+      wt[k] += w; hs[k] += hh * w; ss[k] += s * w;
+    }
+  }
+  const order = [...wt.keys()].sort((a, b) => wt[b] - wt[a]), top = order[0];
+  if (!total || wt[top] < total * 0.0012) return { a: [226, 232, 240], b: [120, 200, 255] };   // unpainted, white or black ships
+  const col = k => rgb(hs[k] / wt[k], Math.max(0.7, Math.min(1, ss[k] / wt[k])), 0.58);
+  const second = order.find(k => { const dk = Math.abs(k - top); return Math.min(dk, BINS - dk) >= 3 && wt[k] > wt[top] * 0.18; });
+  return { a: col(top), b: second === undefined ? [230, 235, 242] : col(second) };
+}
+function applyTheme(t) {
+  const st = document.documentElement.style;
+  st.setProperty('--accent', 'rgb(' + t.a + ')'); st.setProperty('--a', t.a.join(','));
+  st.setProperty('--accent2', 'rgb(' + t.b + ')');
+  for (let i = 0; i < 3; i++) themeGoal[i] = t.a[i] / 255;
+  speedText = null;
+}
+// Team colours come from the team logos (build_teams.py), brightened where
+// needed so they read on the dark page. One colour pair per team, whatever the livery.
+function legible(c) {
+  const [hh, s, l] = hsl(c[0], c[1], c[2]);
+  return rgb(hh, Math.max(s, 0.6), Math.min(0.66, Math.max(l, 0.52)));
+}
+// a team's logo in the current game, if that game's files have one (see build_teams.py)
+function teamLogo(id) {
+  if (typeof TEAM_LOGOS === 'undefined') return null;
+  const g = TEAM_LOGOS[assetGame(SHIP_GAMES[gameIdx].id)];
+  return g ? g[id] || g[id.replace(/_\d+$/, '')] || null : null;
+}
+function logoNote() { return (typeof TEAM_LOGO_NOTES !== 'undefined' && TEAM_LOGO_NOTES[assetGame(SHIP_GAMES[gameIdx].id)]) || 'Team logo from the game files'; }
+function teamTheme(id) {
+  if (typeof TEAM_COLORS === 'undefined') return null;
+  const t = TEAM_COLORS[SHIP_GAMES[gameIdx].id + '/' + id] || TEAM_COLORS[id] || TEAM_COLORS[id.replace(/_\d+$/, '')];   // a game's own colour first
+  return t ? { a: legible(t.a), b: t.b ? legible(t.b) : [230, 235, 242] } : null;
+}
+function themeForModel(m) {
+  if (!m.theme) m.theme = teamTheme(SHIP_INDEX[teamIdx].id);
+  if (m.theme) return applyTheme(m.theme);
+  // every texture on solid surfaces counts, by how much of the ship it covers
+  const use = {};
+  for (const g of m.data.groups) if (g.tex >= 0 && g.blend === 'opaque' && m.data.textures[g.tex]) use[g.tex] = (use[g.tex] || 0) + g.idx.length;
+  const ids = Object.keys(use), list = [];
+  if (!ids.length) return applyTheme(m.theme = { a: [226, 232, 240], b: [120, 200, 255] });
+  let left = ids.length;
+  for (const ti of ids) {
+    const im = new Image();
+    im.onload = im.onerror = () => {
+      if (im.naturalWidth) list.push([im, use[ti]]);
+      if (--left) return;
+      m.theme = themeFromImages(list); if (model === m) applyTheme(m.theme);
+    };
+    im.src = m.data.textures[ti];
+  }
+}
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+
+function fail(text) { $('msg').textContent = text; }
+
+// ------------------------------------------------------------------ shaders
+const VS = `#version 300 es
+in vec3 aPos; in vec3 aNrm; in vec2 aUv; in vec4 aCol; in vec2 aUv2; in vec4 aTan;
+uniform mat4 uProj, uView, uModel;
+uniform vec2 uUvOff;
+out vec3 vN; out vec2 vUv; out vec4 vCol; out vec3 vV; out vec2 vUv2; out vec4 vT; out vec3 vP;
+void main() {
+  vP = aPos; vUv2 = aUv2; vT = vec4(mat3(uView) * mat3(uModel) * aTan.xyz, aTan.w);
+  vec4 p = uView * uModel * vec4(aPos, 1.0);
+  vN = mat3(uView) * mat3(uModel) * aNrm; vUv = aUv + uUvOff; vCol = aCol; vV = p.xyz;
+  gl_Position = uProj * p;
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 vN; in vec2 vUv; in vec4 vCol; in vec3 vV; in vec2 vUv2; in vec4 vT; in vec3 vP;
+uniform sampler2D uTex, uEnv, uTex2, uNmap;
+uniform float uUseN, uSpecP, uClock;
+uniform samplerCube uCube;
+uniform mat4 uView;
+uniform float uUseTex, uUseEnv, uLit, uFlat, uAlpha, uChrome, uEnvK, uNitro, uRefl, uReflK, uFlame;
+uniform vec4 uFlameK; uniform vec2 uFlameP;
+uniform vec3 uFlatCol, uAmb, uSun, uShine; uniform vec4 uSky, uShineK; uniform float uShineR;
+out vec4 o;
+void main() {
+  if (uFlat > 1.5) {     // Vita "2048_wire_pulse" (Nitro outlines), from its compiled shader: rgb = texture^2 x Colour, alpha = texture red^2
+    vec3 p = texture(uTex, vUv).rgb;
+    o = vec4(p * p * uFlatCol * (p.r * p.r), 1.0); return;       // drawn additively here; the blend mode is not in the shader
+  }
+  if (uFlat > 0.5) { o = vec4(uFlatCol, 1.0); return; }
+  if (uFlame > 0.5) {
+    // Engine flame, as the PS3 "flame_test" shader draws it: the texture's alpha, scrolled
+    // along the flame, wobbles the colour lookup; the shell fades towards its silhouette;
+    // the mesh's vertex alpha fades it along its length. Drawn additively.
+    float rim = clamp(1.0 - dot(normalize(vN), -normalize(vV)), 0.0, 1.0);
+    float nz = texture(uTex, vec2(vUv.x, vUv.y + uFlameP.x)).a;
+    vec3 fc = texture(uTex, vec2(2.0 * vUv.x, 2.0 * vUv.y + nz)).rgb * uFlameP.y;
+    float fa = uFlameK.x * (1.0 - (uFlameK.y + uFlameK.z * pow(rim, uFlameK.w))) * min(vCol.a * 2.008, 1.0);
+    o = vec4(fc, clamp(fa, 0.0, 1.0)); return;
+  }
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  if (uUseN > 0.5) {      // normal map, combined as the PS3 shaders do: tangent, cross(normal, tangent) x sign, normal
+    vec3 nm = texture(uNmap, vUv).xyz * 2.0 - 1.0;
+    n = normalize(vT.xyz * nm.x + cross(n, vT.xyz) * vT.w * nm.y + n * nm.z);
+  }
+  // the shaders' highlight: (N.H)^power, cut off on the unlit side, masked by paint alpha and vertex colour
+  vec3 sL = normalize(vec3(0.35, 0.8, 0.5));
+  float sNL = dot(n, sL);
+  vec3 spec = uSpecP > 0.0 ? vec3(pow(max(dot(n, normalize(sL - normalize(vV))), 0.0), uSpecP) * clamp(sNL * 8.0, 0.0, 1.0)) * min(vCol.rgb * 2.008, vec3(1.0)) : vec3(0.0);
+  vec4 t = mix(vec4(0.62, 0.66, 0.72, 1.0), texture(uTex, vUv), uUseTex);
+  vec3 c = t.rgb * min(vCol.rgb * 1.99, vec3(1.3));
+  vec3 r = reflect(normalize(vV), n);
+  if (uNitro > 2.5) {
+    // Vita "2048_nitro_ships" (the Nitro panels), from its compiled shader:
+    //   K = min1 + scale1 * (1 - N.V)^power1;  base = vertex colour * Texture_fade1 * paint
+    //   colour = mix(base, paint + (red, green, blue), K) * light + reflection * paint alpha * Refbrightness
+    // uShineK = (scale1, power1, min1, Texture_fade1). Nothing is clamped but the fresnel base.
+    float nv = dot(n, -normalize(vV));
+    float K = uShineK.z + uShineK.x * pow(clamp(1.0 - nv, 0.0, 1.0), uShineK.y);
+    vec3 base = min(vCol.rgb * 2.008, vec3(1.0)) * uShineK.w * t.rgb;
+    vec3 c = base + K * (t.rgb + uShine - base);
+    vec3 env = texture(uCube, transpose(mat3(uView)) * r).rgb * uRefl;
+    o = vec4(max(c, vec3(0.0)) * max(uAmb + max(sNL, 0.0) * uSun, vec3(0.0)) + env * t.a * uShineR, 1.0);
+    return;
+  }
+  if (uNitro > 0.5) {
+    // Fury's Nitro ships, as their compiled shaders work (rsx_shader.py): the iridescence sheet is read
+    // along its diagonal by viewing angle, so its bright threads slide over the hull as the ship turns.
+    // Lighting is the shaders' own: ambient + N.L x sun (not clamped), a (N.H)^260 sun highlight, and the
+    // reflection tinted and greyed by the sky colour, with this viewer's neutral light values.
+    // Only the light's direction is this viewer's.
+    float nv = dot(n, -normalize(vV));
+    vec3 vc = min(vCol.rgb * 2.008, vec3(1.0));
+    vec3 env = texture(uCube, transpose(mat3(uView)) * r).rgb * uRefl;
+    vec3 refl = uSky.rgb * mix(env, vec3(dot(env, vec3(0.3, 0.59, 0.11))), uSky.a);
+    vec3 light = max(uAmb + sNL * uSun, vec3(0.0));
+    vec3 hi = uSun * pow(max(dot(n, normalize(sL - normalize(vV))), 0.0), 260.0) * clamp(sNL * 8.0, 0.0, 1.0) * t.a * vc;
+    if (uNitro < 1.5) {
+      vec3 ir = texture(uEnv, vec2(nv)).rgb * uEnvK;
+      vec3 ov = mix(1.0 - 2.0 * (1.0 - t.rgb) * (1.0 - ir), 2.0 * t.rgb * ir, 1.0 - step(vec3(0.5), ir));   // overlay blend
+      vec3 c = t.rgb * ov / max(1.0 - vc, vec3(0.04));                                                      // colour dodge by vertex colour
+      o = vec4(c * light + hi + 0.4 * t.a * refl, 1.0);
+    } else {
+      float g = texture(uTex2, vUv2).g;
+      float a = pow(clamp(1.0 - nv, 0.0, 1.0), 5.0) + 0.25 + texture(uEnv, vec2(nv + g)).a;
+      o = vec4(vc * t.rgb * light + hi + 0.4 * t.a * refl, clamp(a, 0.0, 1.0));
+    }
+    return;
+  }
+  if (uLit > 0.5) {
+    float d = max(dot(n, normalize(vec3(0.35, 0.8, 0.5))), 0.0);
+    float f = max(dot(n, normalize(vec3(-0.6, 0.1, 0.4))), 0.0);
+    c *= 0.5 + 0.65 * d + 0.18 * f;
+    if (uLit > 0.9) c += pow(max(dot(r, normalize(vec3(0.35, 0.8, 0.5))), 0.0), 24.0) * 0.12;   // this viewer's own soft highlight
+  }
+  if (uUseEnv > 0.5) {
+    float m = 2.0 * sqrt(r.x * r.x + r.y * r.y + (r.z + 1.0) * (r.z + 1.0));
+    c += texture(uEnv, r.xy / m + 0.5).rgb * uEnvK;
+  }
+  if (uReflK > 0.0) {          // Fury hull paint, as its shader does it: reflection x the skin's alpha x the material's strength
+    c += spec * t.a + texture(uCube, transpose(mat3(uView)) * r).rgb * t.a * uReflK;
+  } else if (uChrome > 1.5) {         // Fury chrome: the game's own sky cube map, masked by the skin's alpha (its specular mask)
+    vec3 env = texture(uCube, transpose(mat3(uView)) * r).rgb;
+    float fres = pow(1.0 - max(dot(n, -normalize(vV)), 0.0), 3.0);
+    c += env * t.a * (0.7 + 0.3 * fres);
+  } else if (uChrome > 0.5) {  // chrome skins: dark paint under a mirror finish (stand-in studio reflection)
+    vec3 sky = r.y > 0.0 ? mix(vec3(0.80, 0.84, 0.90), vec3(0.30, 0.44, 0.66), smoothstep(0.0, 0.85, r.y))
+                         : mix(vec3(0.46, 0.44, 0.42), vec3(0.05, 0.05, 0.06), smoothstep(0.0, 0.55, -r.y));
+    float band = 0.82 + 0.18 * sin(r.x * 7.0 + r.z * 4.0);
+    float fres = pow(1.0 - max(dot(n, -normalize(vV)), 0.0), 3.0);
+    c = c * 0.45 + sky * band * (0.62 + 0.38 * fres);
+  }
+  o = vec4(c, uAlpha > 0.5 ? clamp(t.a, 0.15, 1.0) : 1.0);
+}`;
+
+const FX_VS = `#version 300 es
+in vec2 aQ;
+uniform mat4 uProj, uView, uM;
+out vec2 vQ; out vec3 vW;
+void main() { vQ = aQ; vec4 w = uM * vec4(aQ, 0.0, 1.0); vW = w.xyz; gl_Position = uProj * uView * w; }`;
+const FX_FS = `#version 300 es
+precision highp float;
+in vec2 vQ; in vec3 vW;
+uniform int uKind; uniform float uRot, uI, uT, uCell; uniform vec2 uOff, uCtr; uniform vec4 uArc; uniform vec3 uTheme, uFxCol;
+out vec4 o;
+void main() {
+  if (uKind == 0) {            // ground grid
+    vec2 d0 = vW.xz - uCtr; float cr = cos(uRot), sr = sin(uRot);
+    vec2 g = (vec2(d0.x * cr - d0.y * sr, d0.x * sr + d0.y * cr) + uOff) / uCell;
+    vec2 d = abs(fract(g - 0.5) - 0.5) / fwidth(g);
+    float line = 1.0 - min(min(d.x, d.y), 1.0);
+    float streak = smoothstep(0.92, 1.0, fract(g.x * 0.5)) * 0.0;
+    float fade = 1.0 - smoothstep(0.25, 1.0, length(vQ));
+    float al = length(vW.xz - uArc.xy), ad = abs(al - uArc.z);
+    float arc = (1.0 - smoothstep(0.0, max(fwidth(al) * 1.5, 0.12), ad)) * uArc.w;
+    o = vec4(mix(mix(vec3(0.40, 0.62, 0.85), uTheme, 0.7), vec3(1.0), arc), max((line * 0.8 + 0.06 + streak), arc) * fade);
+  } else if (uKind == 1) {     // soft shadow
+    float r = length(vQ);
+    o = vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - smoothstep(0.35, 1.0, r)) * uI);
+  } else if (uKind == 2) {     // engine flame plane: x along the flame, y across
+    float u = vQ.x * 0.5 + 0.5, w = 1.0 - u;
+    float wob = 1.0 + 0.12 * sin(uT * 47.0 + u * 23.0) + 0.08 * sin(uT * 31.0 - u * 11.0);
+    float core = exp(-vQ.y * vQ.y * 7.0 / (w * w * wob + 0.015)) * pow(w, 1.4);
+    vec3 c = mix(uFxCol, vec3(1.0, 0.95, 0.9), clamp(core * 1.3 - 0.25, 0.0, 1.0));
+    o = vec4(c * core * uI, 1.0);
+  } else if (uKind == 4) {     // backdrop
+    float d = length((vQ - vec2(0.0, -0.2)) * vec2(1.0, 1.0));
+    o = vec4(mix(mix(vec3(0.110, 0.145, 0.200), uTheme * 0.42, 0.55), vec3(0.035, 0.043, 0.063), smoothstep(0.0, 1.0, d)), 1.0);
+  } else {                     // glow sprite
+    float r = length(vQ);
+    o = vec4(min(uFxCol + vec3(0.2, 0.2, 0.0), vec3(1.0)) * exp(-r * r * 5.0) * uI, 1.0);
+  }
+}`;
+
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+let prog, U = {}, A = {}, fx, FU = {}, fxVao;
+function initFX() {
+  fx = gl.createProgram();
+  gl.attachShader(fx, compile(gl.VERTEX_SHADER, FX_VS));
+  gl.attachShader(fx, compile(gl.FRAGMENT_SHADER, FX_FS));
+  gl.linkProgram(fx);
+  if (!gl.getProgramParameter(fx, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(fx));
+  for (const n of ['uProj','uView','uM','uKind','uRot','uOff','uCtr','uArc','uTheme','uFxCol','uI','uT','uCell']) FU[n] = gl.getUniformLocation(fx, n);
+  fxVao = gl.createVertexArray(); gl.bindVertexArray(fxVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(fx, 'aQ'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+}
+function initGL() {
+  initFX();
+  prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  for (const n of ['uProj','uView','uModel','uTex','uEnv','uUseTex','uUseEnv','uLit','uFlat','uFlatCol','uAlpha','uChrome','uCube','uEnvK','uUvOff','uNitro','uRefl','uTex2','uReflK','uFlame','uFlameK','uFlameP','uNmap','uUseN','uSpecP','uClock','uAmb','uSun','uSky','uShine','uShineK','uShineR']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['aPos','aNrm','aUv','aCol','aUv2','aTan']) A[n] = gl.getAttribLocation(prog, n);
+}
+
+// ------------------------------------------------------------------ math
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return new Float32Array([f / aspect,0,0,0, 0,f,0,0, 0,0,(far + near) * nf,-1, 0,0,2 * far * near * nf,0]);
+}
+function lookAt(e, c, up) {
+  let zx = e[0]-c[0], zy = e[1]-c[1], zz = e[2]-c[2];
+  let l = Math.hypot(zx, zy, zz); zx/=l; zy/=l; zz/=l;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+  l = Math.hypot(xx, xy, xz); xx/=l; xy/=l; xz/=l;
+  const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+
+function mul(a, b) {   // column-major a * b
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+    o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+  return o;
+}
+const ident = () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+function translate(x, y, z) { const m = ident(); m[12] = x; m[13] = y; m[14] = z; return m; }
+function rotAxis(ax, ang, p) {   // rotation about a unit axis through point p
+  const [x, y, z] = ax, c = Math.cos(ang), s = Math.sin(ang), t = 1 - c;
+  const m = new Float32Array([t*x*x + c, t*x*y + s*z, t*x*z - s*y, 0,  t*x*y - s*z, t*y*y + c, t*y*z + s*x, 0,
+                              t*x*z + s*y, t*y*z - s*x, t*z*z + c, 0,  0, 0, 0, 1]);
+  if (p) { m[12] = p[0] - (m[0]*p[0] + m[4]*p[1] + m[8]*p[2]); m[13] = p[1] - (m[1]*p[0] + m[5]*p[1] + m[9]*p[2]); m[14] = p[2] - (m[2]*p[0] + m[6]*p[1] + m[10]*p[2]); }
+  return m;
+}
+function xform(m, p) { return [m[0]*p[0] + m[4]*p[1] + m[8]*p[2] + m[12], m[1]*p[0] + m[5]*p[1] + m[9]*p[2] + m[13], m[2]*p[0] + m[6]*p[1] + m[10]*p[2] + m[14]]; }
+
+// ------------------------------------------------------------------ model
+function bytes(b64) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+
+// Reflection cube maps exported from the games (data/<game>/env.js), by game id.
+const cubes = {}; let blankCube = null;
+function makeCube(faces) {
+  const t = gl.createTexture(); let left = 6;
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
+  faces.forEach((url, i) => {
+    gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255]));
+    const img = new Image();
+    img.onload = () => {
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
+      gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      if (!--left) { gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+    };
+    img.src = url;
+  });
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  return t;
+}
+function cubeFor(game) {
+  // 2048 reflects the live track through its paint, so it has no map of its own: it borrows Fury's sky
+  const faces = typeof SHIP_ENV !== 'undefined' && (SHIP_ENV[assetGame(game)] || game === '2048' && SHIP_ENV.hd);
+  if (!(game in cubes)) cubes[game] = faces ? makeCube(faces) : null;
+  return cubes[game];
+}
+
+const PLUME_LEN = 4;   // PlayStation thrust cone at full throttle, in fan radii (assumed)
+// sampling: 'nearest' (PlayStation: unfiltered) or 'linear' (N64: filtered, no mip levels). Both stop
+// at the texture's edge, as those small per-panel textures are not meant to wrap.
+function makeTexture(url, sampling) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255]));
+  if (!url) return t;
+  const img = new Image();
+  img.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    if (sampling === 'nearest' || sampling === 'linear') {
+      const f = sampling === 'nearest' ? gl.NEAREST : gl.LINEAR;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return;
+    }
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  };
+  img.src = url;
+  return t;
+}
+
+function buildModel(data) {
+  const m = { data, groups: [], flames: [], textures: data.textures.map(u => makeTexture(u, data.sampling)), min: [1e9,1e9,1e9], max: [-1e9,-1e9,-1e9] };
+  if (data.flame) m.flameTex = makeTexture(data.flame.tex);
+  for (const g of [...data.groups, ...(data.flame ? data.flame.groups.map(f => ({ ...f, blend: 'flame', part: -1 })) : [])]) {
+    const pos = new Float32Array(bytes(g.pos).buffer);
+    if (g.blend === 'opaque') for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) {
+      m.min[k] = Math.min(m.min[k], pos[i + k]); m.max[k] = Math.max(m.max[k], pos[i + k]);
+    }
+    const idxBytes = bytes(g.idx), wide = g.n >= 65536;
+    const idx = wide ? new Uint32Array(idxBytes.buffer) : new Uint16Array(idxBytes.buffer);
+    // line list for wireframe
+    const lines = new (wide ? Uint32Array : Uint16Array)(idx.length * 2);
+    for (let i = 0; i < idx.length; i += 3) lines.set([idx[i],idx[i+1], idx[i+1],idx[i+2], idx[i+2],idx[i]], i * 2);
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const attr = (loc, arr, size, type, norm) => {
+      if (loc < 0) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0);
+    };
+    attr(A.aPos, pos, 3, gl.FLOAT, false);
+    attr(A.aNrm, bytes(g.nrm), 3, gl.FLOAT, false);
+    attr(A.aUv, bytes(g.uv), 2, gl.FLOAT, false);
+    attr(A.aCol, bytes(g.col), 4, gl.UNSIGNED_BYTE, true);
+    if (g.uv2) attr(A.aUv2, bytes(g.uv2), 2, gl.FLOAT, false);
+    if (g.tan) attr(A.aTan, bytes(g.tan), 4, gl.FLOAT, false);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    const lb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, lines, gl.STATIC_DRAW);
+    (g.blend === 'flame' ? m.flames : m.groups).push({ g, vao, ib, lb, count: idx.length, lineCount: lines.length, type: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT });
+  }
+  // airbrakes: work out which way each one opens (trailing edge up / outwards)
+  m.brakes = (data.brakes || []).map((b, i) => {
+    const len = Math.hypot(...b.a) || 1, axis = b.a.map(v => v / len);
+    let cx = 0, cy = 0, cz = 0, n = 0;
+    for (const g of data.groups) if (g.part === i) {
+      const pos = new Float32Array(bytes(g.pos).buffer);
+      for (let k = 0; k < pos.length; k += 3) { cx += pos[k]; cy += pos[k + 1]; cz += pos[k + 2]; n++; }
+    }
+    if (!n) return null;
+    const c = [cx / n, cy / n, cz / n];
+    const score = s => { const q = xform(rotAxis(axis, 0.5 * s, b.p), c); return (q[1] - c[1]) + 0.3 * (Math.abs(q[0]) - Math.abs(c[0])); };
+    return { axis, pivot: b.p, sign: b.s || (score(1) >= score(-1) ? 1 : -1), side: c[0] >= 0 ? 1 : -1 };   // b.s: the direction is known from the game's code
+  });
+  m.engines = data.engines && data.engines.length ? data.engines : null;
+  if (m.min[0] > m.max[0]) { m.min = [-3,-1,-6]; m.max = [3,1,6]; }
+  m.center = m.min.map((v, k) => (v + m.max[k]) / 2);
+  m.radius = Math.hypot(...m.min.map((v, k) => m.max[k] - v)) / 2;
+  return m;
+}
+
+// ------------------------------------------------------------------ state
+const cache = {}, pending = {};
+let model = null, gameIdx = 0, teamIdx = 0, variantId = 'ship';
+const cam = { yaw: 2.4, pitch: 0.38, dist: 2.6, pan: [0, 0] };
+let lastInput = 0;
+
+// ------------------------------------------------------------------ motion
+// These poses are the viewer's own approximation; the games simulate them live.
+const MODES = [
+  { id: 'hover', name: 'Hover' }, { id: 'cruise', name: 'Cruise' },
+  { id: 'accel', name: 'Accelerate' }, { id: 'top', name: 'Top speed' }, { id: 'turn', name: 'Turn' }, { id: 'brake', name: 'Brake' },
+];
+let mode = 'hover', modeT = 0, lastT = 0;
+let clsName = null, vel = 0, heading = 0, offX = 0, offZ = 0, yawRate = 0, accelHold = 0, uiKey = '', readoutText = '';
+const brk = { L: 0, R: 0 };
+const LIGHT_SPEED = 1.0;   // strips per second (the materials' Speed_multiplier is 1; its unit is not in the files)
+let padCount = 0;    // speed pads hit, for ships whose top speed depends on it
+// Handling stats come from each ship's handlingstats.xml. How the games combine them is not in the
+// data, so the viewer assumes: Engine amount = top speed in km/h, accelcap = m/s^2,
+// Turning amount = steering yaw rate in rad/s, AirbrakeGraphics = degrees and degrees/s, 1 unit = 1 m.
+const AIRBRAKE_YAW = 0.1;
+function phys() {
+  if (typeof SHIP_STATS === 'undefined' || !SHIP_INDEX || !SHIP_INDEX[teamIdx]) return null;
+  const s = (SHIP_STATS[SHIP_GAMES[gameIdx].id] || {})[SHIP_INDEX[teamIdx].id];
+  if (!s) return null;
+  const c0 = s.classes.find(x => x.name === clsName) || s.classes[0];
+  // 2048 FEISAR prototype: each speed pad hit raises the engine amount, up to `range` after `count` pads
+  const c = s.pads ? Object.assign({}, c0, { engine: c0.engine + s.pads.range * Math.min(padCount, s.pads.count) / s.pads.count }) : c0;
+  // Airbrake amount is assumed to add 0.1 rad/s of yaw per unit (the files give no unit).
+  return { s, c, vmax: c.engine / 3.6, accel: c.accel || 20, turn: c.turn, ab: (c.abAmount || 0) * AIRBRAKE_YAW };
+}
+function accelTime(P) {   // seconds from rest to 98.5% of top speed under the viewer's model
+  let v = 0, t = 0;
+  while (v < P.vmax * 0.985 && t < 120) { v += Math.min(P.accel, (P.vmax - v) * 1.2) * 0.01; t += 0.01; }
+  return t;
+}
+// The ratings the game shows on its own ship select screen, its description of the ship, and
+// (FEISAR prototype) how many speed pads have been hit.
+const FE_ROWS = [['speed', 'Speed'], ['thrust', 'Thrust'], ['handling', 'Handling'], ['shield', 'Shield'], ['firepower', 'Firepower']];
+function showStats() {
+  const box = $('fe'); box.innerHTML = '';
+  const s = typeof SHIP_STATS !== 'undefined' && SHIP_INDEX[teamIdx] && (SHIP_STATS[SHIP_GAMES[gameIdx].id] || {})[SHIP_INDEX[teamIdx].id];
+  if (!s) return;
+  const fe = s.feVar && s.feVar[variantId] || s.fe;
+  if (fe) for (const [k, label] of FE_ROWS) {
+    if (fe[k] == null) continue;
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<span></span><span class="bar"><i></i></span><span class="num"></span>';
+    row.children[0].textContent = label; row.children[2].textContent = fe[k] + '/' + fe.max;
+    row.querySelector('i').style.width = Math.min(100, fe[k] / fe.max * 100) + '%';
+    row.classList.toggle('over', fe[k] > fe.max);   // a rating past the top of the scale
+    box.appendChild(row);
+  }
+  if (s.rawRows) {   // PlayStation / N64: the handling table's own numbers for the chosen speed class
+    const c = s.classes.find(x => x.name === clsName) || s.classes[0];
+    const head = document.createElement('div'); head.className = 'row'; head.innerHTML = '<span></span><span></span><span class="num"></span>';
+    head.children[0].textContent = 'Class'; head.children[2].textContent = c.name; box.appendChild(head);
+    for (const [k, label] of s.rawRows) {
+      const row = document.createElement('div'); row.className = 'row'; row.innerHTML = '<span></span><span></span><span class="num"></span>';
+      row.children[0].textContent = label; row.children[2].textContent = c.raw[k];
+      row.title = 'As stored in the game\u2019s handling table; the game\u2019s units are not in the files';
+      box.appendChild(row);
+    }
+  }
+  if (s.pads) {
+    const p = document.createElement('div'); p.className = 'pads';
+    const label = document.createElement('span'), dn = document.createElement('button'), up = document.createElement('button');
+    dn.textContent = '\u2212'; up.textContent = '+';
+    const set = n => { padCount = Math.max(0, Math.min(s.pads.count, n)); label.textContent = 'Speed pads hit ' + padCount + '/' + s.pads.count; uiKey = ''; accelHold = 0; };
+    dn.onclick = () => set(padCount - 1); up.onclick = () => set(padCount + 1); set(padCount);
+    p.title = 'Each speed pad raises this ship\u2019s top speed, up to +' + s.pads.range + ' after ' + s.pads.count + ' pads (from its handling stats)';
+    p.append(dn, label, up); box.appendChild(p);
+  }
+  if (s.desc) { const p = document.createElement('p'); p.textContent = s.desc; box.appendChild(p); }
+}
+function refreshUI(P) {
+  const key = gameIdx + '/' + teamIdx + '/' + mode + '/' + (P ? P.c.name : '');
+  if (key === uiKey) return;
+  uiKey = key;
+  if (P && P.s.rawRows) showStats();   // the panel lists the chosen class's own numbers
+  const box = $('classes'); box.innerHTML = '';
+  if (!P || mode === 'static' || mode === 'hover' || mode === 'flaps' || P.s.classes.length < 2) return;
+  for (const c of P.s.classes) {
+    const b = document.createElement('button');
+    bm(b, 'text', c.name.toUpperCase(), 14); b.className = c === P.c ? 'on' : '';
+    b.onclick = () => { clsName = c.name; accelHold = 0; if (mode === 'accel') vel = 0; };
+    box.appendChild(b);
+  }
+}
+const sim = { speed: 0, throttle: 0, pitch: 0, roll: 0, yaw: 0, brakeL: 0, brakeR: 0, bob: 0, ground: 0 };
+function target(t) {
+  const k = { speed: 0, throttle: 0, pitch: 0, roll: 0, yaw: 0, brakeL: 0, brakeR: 0, bob: 0, ground: 1 };
+  if (mode === 'static') k.ground = 0;
+  else if (mode === 'hover') { k.bob = 1; k.throttle = 0.12; }
+  else if (mode === 'flaps') {   // parked: left, right, then both airbrakes, about 1.5 s each
+    const p = Math.floor(t / 1.5) % 6; k.bob = 0.15;
+    if (p === 0 || p === 4) k.brakeL = 1; if (p === 2 || p === 4) k.brakeR = 1;
+  }
+  else if (mode === 'cruise') { k.speed = 0.45; k.throttle = 0.45; k.bob = 0.5; }
+  else if (mode === 'accel') { const p = (t % 6) / 6; k.speed = 0.15 + 0.85 * Math.min(1, p * 1.25); k.throttle = p < 0.8 ? 1 : 0.2; k.pitch = p < 0.8 ? -0.05 : 0.01; k.bob = 0.3; }
+  else if (mode === 'top') { k.speed = 1; k.throttle = 0.9; k.bob = 0.25; k.pitch = -0.01; }
+  else if (mode === 'turn') { const s = Math.sin(t * 0.9), d = Math.abs(s) > 0.25 ? Math.sign(s) : 0; k.speed = 0.7; k.throttle = 0.6; k.roll = -0.42 * d; k.yaw = 0.16 * d; k.bob = 0.3;
+    if (d > 0) k.brakeL = 1; if (d < 0) k.brakeR = 1; }
+  else if (mode === 'brake') { const p = (t % 5) / 5; k.speed = p < 0.6 ? 1 - p * 1.3 : 0.22 + (p - 0.6) * 1.95; k.throttle = p < 0.6 ? 0 : 1; k.brakeL = k.brakeR = p < 0.6 ? 1 : 0; k.pitch = p < 0.6 ? 0.06 : -0.04; k.bob = 0.3; }
+  return k;
+}
+function setMode(id) {
+  mode = id; modeT = 0; accelHold = 0; if (id === 'accel') vel = 0;
+  [...$('modes').children].forEach((b, i) => b.classList.toggle('on', MODES[i].id === id));
+}
+
+window.SHIP_LOADED = data => {
+  const key = (data.game || 'pulse') + '/' + data.team + '_' + data.variant;
+  cache[key] = buildModel(data);
+  if (pending[key]) { pending[key](); delete pending[key]; }
+};
+
+let chromeNow = false, grouped = false;
+const UNUSED_NOTE = 'Not usable in game, but found in files';   // variants flagged unused in the index
+function selectGame(gi, keep) {
+  const prevTeam = keep && SHIP_INDEX[teamIdx] ? SHIP_INDEX[teamIdx].id : null;
+  gameIdx = gi; SHIP_INDEX = SHIP_GAMES[gi].teams; setFontGame(SHIP_GAMES[gi].id);
+  const game = SHIP_GAMES[gi], same = SHIP_GAMES.filter(g => g.title === game.title);
+  if ($('selGame')) $('selGame').value = game.title;
+  $('platform').innerHTML = '';
+  if (same.length > 1) for (const g of same) {
+    const b = document.createElement('button');
+    bm(b, 'text', g.platform, 13, g.id); b.className = g === game ? 'on' : '';
+    b.onclick = () => {
+      if (g === game) return;
+      // carry the chosen version across: the two discs name the Eliminator skin differently, and
+      // only PSP has "Zone (Race)", which shows as Zone on PS2 and is restored on the way back
+      const ALIAS = { elim: 'eliminator', eliminator: 'elim' };
+      if (variantId === 'zone01') { zoneRace = true; variantId = 'zone'; }
+      else if (variantId === 'zone' && zoneRace && g.platform === 'PSP') variantId = 'zone01';
+      else { if (variantId !== 'zone') zoneRace = false; variantId = ALIAS[variantId] || variantId; }
+      platformPick[g.title] = g.platform; selectGame(SHIP_GAMES.indexOf(g), true);
+    };
+    $('platform').appendChild(b);
+  }
+  $('teams').innerHTML = '';
+  grouped = SHIP_INDEX.every(t => t.team && t.type);
+  $('teams').classList.toggle('pick', grouped);
+  if (grouped) {            // team, then ship type, as two dropdowns
+    const mk = (id, label, values) => {
+      const l = document.createElement('label'), s = document.createElement('select');
+      l.textContent = label; s.id = id;
+      for (const v of values) { const o = document.createElement('option'); o.value = o.textContent = v; s.appendChild(o); }
+      s.onchange = () => {
+        const i = SHIP_INDEX.findIndex(t => t.team === $('selTeam').value && t.type === $('selType').value);
+        if (i >= 0) select(i, variantId);
+      };
+      l.appendChild(s); $('teams').appendChild(l);
+    };
+    mk('selTeam', 'Team', [...new Set(SHIP_INDEX.map(t => t.team))]);
+    mk('selType', 'Type', [...new Set(SHIP_INDEX.map(t => t.type))]);
+  } else SHIP_INDEX.forEach((t, i) => {
+    const b = document.createElement('button');
+    bm(b, 'text', t.name, 20); b.onclick = () => select(i, variantId);
+    $('teams').appendChild(b);
+  });
+  const ti = SHIP_INDEX.findIndex(t => t.id === prevTeam);
+  if (ti >= 0) select(ti, variantId); else select(0, keep ? variantId : SHIP_INDEX[0].variants[0].id);
+}
+
+function select(ti, vid) {
+  const team = SHIP_INDEX[ti];
+  const v = team.variants.find(x => x.id === vid) || team.variants[0];
+  teamIdx = ti; variantId = v.id;
+  if (grouped) {
+    $('selTeam').value = team.team; $('selType').value = team.type;
+  }
+  else [...$('teams').children].forEach((b, i) => b.classList.toggle('on', i === ti));
+  $('variants').innerHTML = '';
+  for (const x of team.variants) {
+    const b = document.createElement('button');
+    bm(b, 'text', x.name.toUpperCase() + (x.unused ? ' *' : ''), 16); b.className = x.id === v.id ? 'on' : '';
+    if (x.unused) b.title = UNUSED_NOTE;
+    b.onclick = () => select(ti, x.id);
+    $('variants').appendChild(b);
+  }
+  bm($('title'), 'title', team.name.toUpperCase(), 36);
+  { const lg = teamLogo(team.id), im = $('titleLogo'); if (lg) { im.src = lg; im.title = logoNote(); } else im.removeAttribute('src'); }
+  showStats();
+  const key = SHIP_GAMES[gameIdx].id + '/' + (v.key || team.id + '_' + v.id);
+  const show = () => {
+    if (SHIP_INDEX[teamIdx] !== team || variantId !== v.id) return;
+    model = cache[key]; chromeNow = !!v.chrome; fail(''); themeForModel(model);
+    $('stats').textContent = v.name + ' · ' + model.data.tris.toLocaleString() + ' triangles · ' + model.data.textures.length + ' textures'
+      + (v.unused ? ' · * ' + UNUSED_NOTE : '');
+    $('sheets').innerHTML = '';
+    model.data.textures.forEach((url, i) => {
+      if (!url) return;
+      const f = document.createElement('figure'), im = new Image();
+      im.src = url; im.title = model.data.textureNames[i] || '';
+      f.appendChild(im); $('sheets').appendChild(f);
+    });
+  };
+  if (cache[key]) return show();
+  pending[key] = show;
+  const s = document.createElement('script');
+  s.src = 'data/' + v.file;
+  s.onerror = () => fail('Could not load data/' + v.file);
+  document.head.appendChild(s);
+}
+
+// ------------------------------------------------------------------ render
+function draw(t) {
+  requestAnimationFrame(draw);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.043, 0.055, 0.075, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (fx) {   // backdrop gradient
+    const I4 = ident();
+    gl.useProgram(fx); gl.bindVertexArray(fxVao); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.uniformMatrix4fv(FU.uProj, false, I4); gl.uniformMatrix4fv(FU.uView, false, I4); gl.uniformMatrix4fv(FU.uM, false, I4);
+    gl.uniform3fv(FU.uTheme, themeNow); gl.uniform1i(FU.uKind, 4); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
+  }
+  if (!model) return;
+  if ($('oSpin').checked && t - lastInput > 2500) cam.yaw += 0.004;
+
+  const r = model.radius, d = r * cam.dist;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const dir = [Math.sin(cam.yaw) * cp, sp, Math.cos(cam.yaw) * cp];
+  const right = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
+  const up = [-Math.sin(cam.yaw) * sp, cp, -Math.cos(cam.yaw) * sp];
+  const c = model.center.map((v, k) => v + right[k] * cam.pan[0] * r + up[k] * cam.pan[1] * r);
+  const eye = c.map((v, k) => v + dir[k] * d);
+  const proj = perspective(0.6, w / h, r * 0.05, r * 40), view = lookAt(eye, c, [0, 1, 0]);
+
+  // advance the motion state
+  const dt = Math.min(0.05, Math.max(0, (t - lastT) / 1000)); lastT = t; modeT += dt;
+  const goal = target(modeT), ease = 1 - Math.exp(-dt * 4);
+  const P = phys(), vmax = P ? P.vmax : 55;
+  for (let i = 0; i < 3; i++) themeNow[i] += (themeGoal[i] - themeNow[i]) * Math.min(1, dt * 5);
+  refreshUI(P);
+  if (P && mode === 'turn') goal.speed = 1;            // radius is quoted at top speed
+  if (P && mode === 'accel') {
+    const run = accelHold <= 0;
+    goal.throttle = run ? 1 : 0.85; goal.pitch = run ? -0.05 * Math.min(1, (vmax - vel) / vmax * 3) : -0.01;
+  }
+  for (const key in sim) sim[key] += (goal[key] - sim[key]) * (key === 'ground' ? 1 - Math.exp(-dt * 6) : ease);
+  if (P && mode === 'accel') {
+    if (accelHold > 0) { accelHold -= dt; if (accelHold <= 0) vel = 0; }
+    else { vel += Math.min(P.accel, (vmax - vel) * 1.2) * dt; if (vel >= vmax * 0.985) accelHold = 2.5; }
+  } else vel += (goal.speed * vmax - vel) * (1 - Math.exp(-dt * 1.5));
+  sim.speed = vel / vmax;
+  if (P && P.s.brake.angle) {   // airbrakes open and close at the stats' own rates
+    for (const k of ['L', 'R']) {
+      const tg = goal['brake' + k], rate = (tg > brk[k] ? P.s.brake.up : P.s.brake.down) / P.s.brake.angle * dt;
+      brk[k] += Math.max(-rate, Math.min(rate, tg - brk[k]));
+      sim['brake' + k] = brk[k];
+    }
+  }
+  const brakeAngle = P && P.s.brake.angle ? P.s.brake.angle * Math.PI / 180 : 0.85;
+  // the floor moves under the ship: forwards is +z, left is +x
+  const turnRate = P ? P.turn + P.ab : 0.6, turnDir = mode === 'turn' ? -Math.sign(goal.roll) : 0;
+  yawRate += (turnDir * turnRate - yawRate) * ease;
+  heading = (heading - yawRate * dt) % (Math.PI * 2);
+  const cell = P ? (P.s.length || 13) : r * 0.35;
+  offX = (offX - vel * dt * Math.sin(heading)) % cell; offZ = (offZ + vel * dt * Math.cos(heading)) % cell;
+  const radius = Math.abs(yawRate) > 1e-3 ? vel / Math.abs(yawRate) : 0;
+  let txt = '';
+  if (P && sim.ground > 0.5) {
+    const top = Math.round(P.c.engine), now = Math.round(vel * 3.6);
+    if (mode === 'turn') txt = 'Turning radius \u2248 ' + Math.round(vmax / (P.turn + P.ab)) + ' m with airbrake, ' + Math.round(vmax / P.turn) + ' m steering only \u00b7 ' + top + ' km/h';
+    else if (mode === 'accel') txt = '0 \u2192 ' + top + ' km/h in \u2248 ' + accelTime(P).toFixed(1) + ' s \u00b7 ' + now + ' km/h';
+    else if (mode === 'top') txt = 'Top speed \u2248 ' + top + ' km/h';
+    else if (mode === 'cruise' || mode === 'brake') txt = now + ' km/h';
+    else if (mode === 'flaps' && P.s.brake.angle) txt = 'Airbrakes open ' + P.s.brake.angle + '\u00b0 \u00b7 ' + (P.s.brake.angle / P.s.brake.up).toFixed(2) + ' s to open, ' + (P.s.brake.angle / P.s.brake.down).toFixed(2) + ' s to close';
+    if (P.c.raw) txt = mode === 'hover' ? '' : 'Thrust ' + P.c.raw.thrust + ' \u00b7 resistance ' + P.c.raw.resistance + ' \u00b7 turn rate ' + P.c.raw.turn;   // no km/h: the files give no conversion
+    if (txt && mode !== 'flaps') txt = P.c.name + ' \u00b7 ' + txt;
+  }
+  drawSpeed(P && !P.c.raw && sim.ground > 0.5 && mode !== 'flaps' && mode !== 'hover' ? Math.round(vel * 3.6) + ' KM/H' : '');
+  if (txt !== readoutText) { readoutText = txt; $('readout').textContent = txt; $('readout').title = 'Estimate from the ship\u2019s handling stats; the units and formulas are assumed.'; }
+  const ts = t / 1000, sh = sim.speed * sim.speed;
+  const bobY = sim.bob * (0.07 * Math.sin(ts * 1.7) + 0.03 * Math.sin(ts * 2.9)) + sh * 0.012 * Math.sin(ts * 37);
+  const roll = sim.roll + sim.bob * 0.02 * Math.sin(ts * 1.1) + sh * 0.004 * Math.sin(ts * 29);
+  const pitch = sim.pitch + sim.bob * 0.012 * Math.sin(ts * 1.4 + 1);
+  const mc = model.center;
+  const pose = mul(translate(mc[0], mc[1] + bobY, mc[2]),
+    mul(rotAxis([0, 1, 0], sim.yaw), mul(rotAxis([0, 0, 1], roll), mul(rotAxis([1, 0, 0], pitch), translate(-mc[0], -mc[1], -mc[2])))));
+  const brakeM = model.brakes.map(b => {
+    if (!b) return pose;
+    let amt = b.side > 0 ? sim.brakeL : sim.brakeR;
+    if (P && P.s.brake.cross) amt = Math.max(0, amt - P.s.brake.cross * (b.side > 0 ? sim.brakeR : sim.brakeL));   // WipEout 3: each flap closes a little as the other opens
+    return amt < 0.002 ? pose : mul(pose, rotAxis(b.axis, b.sign * amt * brakeAngle, b.pivot));
+  });
+
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+  const groundY = model.min[1] - 0.14 * (model.max[2] - model.min[2]);
+  const fxDraw = (kind, m, I) => {
+    gl.uniform1i(FU.uKind, kind); gl.uniformMatrix4fv(FU.uM, false, m); gl.uniform1f(FU.uI, I);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  const fxBegin = () => {
+    gl.useProgram(fx); gl.bindVertexArray(fxVao);
+    gl.uniformMatrix4fv(FU.uProj, false, proj); gl.uniformMatrix4fv(FU.uView, false, view);
+    gl.uniform1f(FU.uRot, heading); gl.uniform2f(FU.uOff, offX, offZ); gl.uniform2f(FU.uCtr, mc[0], mc[2]);
+    gl.uniform4f(FU.uArc, mc[0] + Math.sign(yawRate) * radius, mc[2], radius, radius > 0 ? Math.min(1, Math.abs(yawRate) / turnRate) * 0.9 : 0);
+    gl.uniform1f(FU.uT, ts); gl.uniform1f(FU.uCell, cell); gl.uniform3fv(FU.uTheme, themeNow);
+    gl.enable(gl.BLEND); gl.depthMask(false);
+  };
+  if (sim.ground > 0.01 && !$('oWire').checked && $('oFloor').checked) {
+    fxBegin(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const S = r * (P ? 30 : 9);   // plane lies in XZ: quad x -> world x, quad y -> world z
+    gl.uniform1f(FU.uI, sim.ground);
+    fxDraw(0, new Float32Array([S,0,0,0, 0,0,S,0, 0,1,0,0, mc[0],groundY,mc[2],1]), sim.ground);
+    const sx = (model.max[0] - model.min[0]) * 0.62, sz = (model.max[2] - model.min[2]) * 0.6;
+    fxDraw(1, new Float32Array([sx,0,0,0, 0,0,sz,0, 0,1,0,0, mc[0],groundY + 0.01,mc[2],1]), sim.ground);
+  }
+
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(U.uProj, false, proj);
+  gl.uniformMatrix4fv(U.uView, false, view);
+  gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uEnv, 1);
+  const wire = $('oWire').checked, useTex = $('oTex').checked;
+  const pass = (mode) => {
+    for (const q of model.groups) {
+      const g = q.g, add = g.blend === 'add';
+      if (g.blend !== mode) continue;
+      // PlayStation engine fan: the flat one at rest, the stretched copy under thrust
+      const thrusting = sim.throttle > 0.01 && $('oGlow').checked && !wire;
+      if (g.engineRest && thrusting) continue;
+      if (g.plume != null && !thrusting) continue;
+      if (mode !== 'opaque' && (!$('oGlow').checked || wire)) continue;
+      gl.uniform1f(U.uAlpha, mode === 'alpha' ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, model.textures[g.tex] || null);
+      const env = g.env >= 0 && model.textures[g.env] && $('oEnv').checked;
+      if (env) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, model.textures[g.env]); }
+      gl.uniform1f(U.uUseEnv, env ? 1 : 0); gl.uniform1f(U.uEnvK, g.envK || 0.45);
+      const nitro = g.nitro && useTex && model.textures[g.env] ? g.nitro : 0;
+      if (nitro) {
+        // this viewer's own neutral light, as on every other skin: a track's coloured sun (model.data.light) tints the grey hull
+        const L = { amb: [0.5, 0.5, 0.5], sun: [0.65, 0.65, 0.65], sky: [1, 1, 1, 0] };
+        gl.uniform3fv(U.uAmb, L.amb); gl.uniform3fv(U.uSun, L.sun); gl.uniform4fv(U.uSky, L.sky);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, model.textures[g.env]);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, model.textures[g.tex2 >= 0 ? g.tex2 : g.env]); gl.uniform1i(U.uTex2, 3);
+      }
+      const nmap = g.tan && g.nmap >= 0 && useTex && model.textures[g.nmap];
+      if (nmap) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, nmap); gl.uniform1i(U.uNmap, 4); }
+      gl.uniform1f(U.uUseN, nmap ? 1 : 0); gl.uniform1f(U.uSpecP, useTex && g.specP ? g.specP : 0);
+      if (g.shine && useTex) {      // per-team values stored in the Vita ship's model file
+        const h = g.shine;
+        gl.uniform3fv(U.uShine, h.rgb); gl.uniform4f(U.uShineK, h.scale, h.power, h.min, h.fade); gl.uniform1f(U.uShineR, cubeFor(SHIP_GAMES[gameIdx].id) ? h.refl : 0);
+        gl.uniform3f(U.uAmb, 0.5, 0.5, 0.5); gl.uniform3f(U.uSun, 0.65, 0.65, 0.65);       // this viewer's neutral light
+      }
+      gl.uniform1f(U.uNitro, g.shine && useTex ? 3 : nitro); gl.uniform1f(U.uClock, (performance.now() / 1000) % 1); gl.uniform1f(U.uRefl, $('oEnv').checked ? 1 : 0);
+      const chrome = chromeNow && mode === 'opaque' && $('oEnv').checked && (g.paint || /skin|livery/i.test(model.data.textureNames[g.tex] || ''));
+      const cube = cubeFor(SHIP_GAMES[gameIdx].id);
+      if (!blankCube) {
+        blankCube = gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, blankCube);
+        for (let i = 0; i < 6; i++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255]));
+        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      }
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube || blankCube); gl.uniform1i(U.uCube, 2);
+      const reflK = g.reflK && cube && useTex && $('oEnv').checked ? g.reflK : 0;
+      gl.uniform1f(U.uReflK, reflK);
+      gl.uniform1f(U.uChrome, chrome && !reflK ? (cube ? 2 : 1) : 0);
+      gl.uniform1f(U.uUseTex, useTex || add ? 1 : 0);
+      // Fury's plain "diffuse_vcol" shader is paint x vertex colour x light and nothing else: no highlight
+      gl.uniform1f(U.uLit, add || g.plume != null ? 0 : /^(detonator_)?diffuse_vcol$/.test(g.texName || '') ? 0.75 : 1);
+      // Ship lights: each light reads one column of the "colours_flashing" strip, and the game runs
+      // down that column over time to make it flash and fade. One strip per second is assumed.
+      const flashing = add && /flashing/i.test(model.data.textureNames[g.tex] || '');
+      gl.uniform2f(U.uUvOff, 0, flashing ? (performance.now() / 1000 * LIGHT_SPEED) % 1 : 0);
+      gl.uniform1f(U.uFlat, 0);
+      if (g.emit && !wire) { gl.uniform1f(U.uFlat, 1); gl.uniform3f(U.uFlatCol, g.emit[0], g.emit[1], g.emit[2]); }
+      if (g.pulse && !wire) {       // the shader slides U by time x Speed_multiplier; seconds are assumed, as for the lights
+        gl.uniform1f(U.uFlat, 2); gl.uniform3fv(U.uFlatCol, g.pulse.col);
+        gl.uniform2f(U.uUvOff, (performance.now() / 1000 * g.pulse.speed * LIGHT_SPEED) % 1, 0);
+      }   // glowing outline geometry
+      let gm = g.part >= 0 && brakeM[g.part] ? brakeM[g.part] : pose;
+      if (g.plume != null) {   // stretch along the ship's length about the fan's own plane; the length is the viewer's choice
+        const k = PLUME_LEN * sim.throttle * (1 + 0.06 * Math.sin(performance.now() * 0.053));
+        gm = mul(pose, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,k,0, 0,0,g.plume * (1 - k),1]));
+      }
+      gl.uniformMatrix4fv(U.uModel, false, gm);
+      gl.bindVertexArray(q.vao);
+      if (wire) {
+        gl.uniform1f(U.uFlat, 1); gl.uniform3f(U.uFlatCol, 0.06, 0.08, 0.11);
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.uniform3f(U.uFlatCol, 1.0, 0.71, 0.0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.lb); gl.drawElements(gl.LINES, q.lineCount, q.type, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib);
+      } else {
+        gl.drawElements(gl.TRIANGLES, q.count, q.type, 0);
+      }
+    }
+  };
+  // PlayStation and N64 ship files mark faces as single-sided; drawing their backs lets the far side poke through.
+  if (model.data.cull && !wire) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); }
+  gl.disable(gl.BLEND); gl.depthMask(true); pass('opaque');
+  gl.enable(gl.BLEND); gl.depthMask(false);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); pass('alpha');
+  gl.blendFunc(gl.ONE, gl.ONE); pass('add');
+  gl.disable(gl.CULL_FACE);
+  // engine flames: the game's own flame mesh, where the game puts it
+  const flamesOn = model.flames.length && sim.throttle > 0.01 && !wire && $('oGlow').checked;
+  if (flamesOn) {
+    const p = model.data.flame.p && model.data.flame.p.length >= 6 ? model.data.flame.p : [2, 2, 0.45, 10, 1, 0.3];
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.uniform1f(U.uFlame, 1); gl.uniform1f(U.uFlat, 0);
+    gl.uniform4f(U.uFlameK, p[0] * Math.min(1, sim.throttle), p[5], p[2], p[3]);
+    gl.uniform2f(U.uFlameP, (ts * p[4]) % 1, p[1]);
+    gl.uniformMatrix4fv(U.uModel, false, pose);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, model.flameTex);
+    for (const q of model.flames) { gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); }
+    gl.uniform1f(U.uFlame, 0);
+  }
+  // engine flame
+  if (model.engines && sim.throttle > 0.01 && sim.ground > 0.01 && !wire && $('oGlow').checked) {
+    fxBegin(); gl.blendFunc(gl.ONE, gl.ONE);
+    // exhaust colour: the ship's own engine-face colour where its file has one (WipEout 3), else the viewer's blue
+    gl.uniform3fv(FU.uFxCol, model.data.engineCol || [0.15, 0.45, 1.0]);
+    const shipW = model.max[0] - model.min[0];
+    const len = shipW * (0.25 + 1.5 * sim.throttle) * (1 + 0.05 * Math.sin(ts * 53)), wid = shipW * 0.11;
+    const I = 0.55 + 0.9 * sim.throttle;
+    for (const e of model.engines) {
+      const h2 = len / 2;
+      if (!flamesOn) {     // no flame mesh in this game's files: a plain cone from the engine locator
+        fxDraw(2, mul(pose, new Float32Array([0,0,-h2,0, wid,0,0,0, 0,1,0,0, e[0],e[1],e[2] - h2,1])), I);
+        fxDraw(2, mul(pose, new Float32Array([0,0,-h2,0, 0,wid,0,0, 1,0,0,0, e[0],e[1],e[2] - h2,1])), I);
+      }
+      const p = xform(pose, e), gs = shipW * (0.18 + 0.2 * sim.throttle);
+      fxDraw(3, new Float32Array([right[0]*gs,right[1]*gs,right[2]*gs,0, up[0]*gs,up[1]*gs,up[2]*gs,0, dir[0],dir[1],dir[2],0, p[0],p[1],p[2],1]), I);
+    }
+  }
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+}
+
+// ------------------------------------------------------------------ input
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, b: e.button }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag'); });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  lastInput = performance.now();
+  if (drag.b === 2 || e.shiftKey) { cam.pan[0] -= dx * 0.002 * cam.dist; cam.pan[1] += dy * 0.002 * cam.dist; }
+  else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + dy * 0.008)); }
+});
+canvas.addEventListener('pointerup', () => { drag = null; canvas.classList.remove('drag'); });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(0.6, Math.min(8, cam.dist * Math.exp(e.deltaY * 0.001))); lastInput = performance.now(); }, { passive: false });
+canvas.addEventListener('dblclick', () => { cam.pan = [0, 0]; cam.dist = 2.6; });
+addEventListener('keydown', e => {
+  if (!SHIP_INDEX) return;
+  const n = SHIP_INDEX.length;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { select((teamIdx + 1) % n, variantId); e.preventDefault(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { select((teamIdx + n - 1) % n, variantId); e.preventDefault(); }
+});
+
+// ------------------------------------------------------------------ start
+if (!gl) fail('This browser does not support WebGL 2.');
+else if (!SHIP_GAMES.length) fail('No ship data yet.\nRun  python build.py  in this folder to extract the ships from your disc image.');
+else {
+  $('aboutLink').onclick = e => { e.preventDefault(); $('about').showModal(); };
+  initGL(); initFonts(); bm($('brand'), 'title', 'SHIPS', 26);
+  const gs = document.createElement('select'); gs.id = 'selGame'; gs.setAttribute('aria-label', 'Game');
+  TITLES.forEach(t => { const o = document.createElement('option'); o.value = o.textContent = t; gs.appendChild(o); });
+  gs.onchange = () => {
+    const same = SHIP_GAMES.filter(g => g.title === gs.value);
+    selectGame(SHIP_GAMES.indexOf(same.find(g => g.platform === platformPick[gs.value]) || same[0]));
+  };
+  $('games').appendChild(gs);
+  if (TITLES.length < 2) $('games').style.display = 'none';
+  MODES.forEach(md => {
+    const b = document.createElement('button');
+    bm(b, 'text', md.name.toUpperCase(), 16); b.className = md.id === mode ? 'on' : ''; b.onclick = () => setMode(md.id);
+    $('modes').appendChild(b);
+  });
+  selectGame(0);
+  requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
