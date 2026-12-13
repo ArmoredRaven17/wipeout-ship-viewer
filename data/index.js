@@ -397,7 +397,7 @@ SHIP_INDEX=[
  },
  {
   "id": "mantis",
-  "name": "Mantis",
+  "name": "Mirage",
   "variants": [
    {
     "id": "ship",

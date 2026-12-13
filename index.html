@@ -285,15 +285,19 @@ function legible(c) {
   const [hh, s, l] = hsl(c[0], c[1], c[2]);
   return rgb(hh, Math.max(s, 0.6), Math.min(0.66, Math.max(l, 0.52)));
 }
+// Pulse's files call the Mirage team "mantis"; its logo and colour are stored under Mirage
+const TEAM_ALIAS = { mantis: 'mirage' };
 // a team's logo in the current game, if that game's files have one (see build_teams.py)
 function teamLogo(id) {
   if (typeof TEAM_LOGOS === 'undefined') return null;
+  id = TEAM_ALIAS[id] || id;
   const g = TEAM_LOGOS[assetGame(SHIP_GAMES[gameIdx].id)];
   return g ? g[id] || g[id.replace(/_\d+$/, '')] || null : null;
 }
 function logoNote() { return (typeof TEAM_LOGO_NOTES !== 'undefined' && TEAM_LOGO_NOTES[assetGame(SHIP_GAMES[gameIdx].id)]) || 'Team logo from the game files'; }
 function teamTheme(id) {
   if (typeof TEAM_COLORS === 'undefined') return null;
+  id = TEAM_ALIAS[id] || id;
   const t = TEAM_COLORS[SHIP_GAMES[gameIdx].id + '/' + id] || TEAM_COLORS[id] || TEAM_COLORS[id.replace(/_\d+$/, '')];   // a game's own colour first
   return t ? { a: legible(t.a), b: t.b ? legible(t.b) : [230, 235, 242] } : null;
 }
