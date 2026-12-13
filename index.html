@@ -1029,7 +1029,7 @@ function draw(t) {
         gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0);
         gl.disable(gl.POLYGON_OFFSET_FILL);
-        gl.uniform3f(U.uFlatCol, 1.0, 0.71, 0.0);
+        gl.uniform3fv(U.uFlatCol, themeNow);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.lb); gl.drawElements(gl.LINES, q.lineCount, q.type, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib);
       } else {
