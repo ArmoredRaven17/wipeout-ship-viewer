@@ -152,7 +152,7 @@ function SHIP_GAME(g) { SHIP_GAMES.push(g); }
 <script src="data/2048/index.js" onerror="void 0"></script>
 <script>
 if (SHIP_INDEX && SHIP_INDEX.length) SHIP_GAMES.unshift({ id: 'pulse', name: 'Pulse', teams: SHIP_INDEX });
-const GAME_ORDER = ['wipeout1', 'wipeout64', 'wipeout3', 'pure', 'pulsepsp', 'pulse', 'hd', 'hdvita', '2048'];
+const GAME_ORDER = ['wipeout1', 'wipeout64', 'wipeout3', 'pure', 'pulse', 'pulsepsp', 'hd', 'hdvita', '2048'];
 SHIP_GAMES.sort((a, b) => GAME_ORDER.indexOf(a.id) - GAME_ORDER.indexOf(b.id));
 // One tab per title; a game that exists on two platforms gets a toggle under the tabs.
 const PLATFORMS = { pulse: ['Pulse', 'PS2'], pulsepsp: ['Pulse', 'PSP'], hd: ['Fury', 'PS3'], hdvita: ['Fury', 'Vita'] };
