@@ -656,7 +656,7 @@ const MODES = [
   { id: 'accel', name: 'Accelerate' }, { id: 'top', name: 'Top speed' }, { id: 'turn', name: 'Turn' }, { id: 'brake', name: 'Brake' },
 ];
 let mode = 'hover', modeT = 0, lastT = 0;
-let clsName = null, vel = 0, heading = 0, offX = 0, offZ = 0, yawRate = 0, accelHold = 0, uiKey = '', readoutText = '';
+let clsName = null, vel = 0, heading = 0, offX = 0, offZ = 0, yawRate = 0, accelHold = 0, accelBrake = false, uiKey = '', readoutText = '';
 const brk = { L: 0, R: 0 };
 const LIGHT_SPEED = 1.0;   // strips per second (the materials' Speed_multiplier is 1; its unit is not in the files)
 let padCount = 0;    // speed pads hit, for ships whose top speed depends on it
@@ -728,7 +728,7 @@ function refreshUI(P) {
   for (const c of P.s.classes) {
     const b = document.createElement('button');
     bm(b, 'text', c.name.toUpperCase(), 14); b.className = c === P.c ? 'on' : '';
-    b.onclick = () => { clsName = c.name; accelHold = 0; if (mode === 'accel') vel = 0; };
+    b.onclick = () => { clsName = c.name; accelHold = 0; if (mode === 'accel') accelBrake = true; };
     box.appendChild(b);
   }
 }
@@ -750,7 +750,7 @@ function target(t) {
   return k;
 }
 function setMode(id) {
-  mode = id; modeT = 0; accelHold = 0; if (id === 'accel') vel = 0;
+  mode = id; modeT = 0; accelHold = 0; accelBrake = id === 'accel';   // a moving ship brakes to a stop before the run starts
   [...$('modes').children].forEach((b, i) => b.classList.toggle('on', MODES[i].id === id));
 }
 
@@ -882,13 +882,19 @@ function draw(t) {
   for (let i = 0; i < 3; i++) themeNow[i] += (themeGoal[i] - themeNow[i]) * Math.min(1, dt * 5);
   refreshUI(P);
   if (P && mode === 'turn') goal.speed = 1;            // radius is quoted at top speed
-  if (P && mode === 'accel') {
+  // slowing down for the chosen mode: both airbrakes out and the engine off until the ship is at that mode's speed
+  if (accelBrake && (mode !== 'accel' || vel <= vmax * 0.06)) { accelBrake = false; if (mode === 'accel') { vel = 0; modeT = 0; } }
+  if (accelBrake) goal.speed = 0;
+  if (accelBrake || (mode === 'hover' && vel > vmax * 0.06) || (mode === 'cruise' && vel > (goal.speed + 0.05) * vmax)) {
+    goal.brakeL = goal.brakeR = 1; goal.throttle = 0; goal.pitch = 0.06; goal.bob = 0.3;
+  }
+  if (P && mode === 'accel' && !accelBrake) {
     const run = accelHold <= 0;
     goal.throttle = run ? 1 : 0.85; goal.pitch = run ? -0.05 * Math.min(1, (vmax - vel) / vmax * 3) : -0.01;
   }
   for (const key in sim) sim[key] += (goal[key] - sim[key]) * (key === 'ground' ? 1 - Math.exp(-dt * 6) : ease);
-  if (P && mode === 'accel') {
-    if (accelHold > 0) { accelHold -= dt; if (accelHold <= 0) vel = 0; }
+  if (P && mode === 'accel' && !accelBrake) {
+    if (accelHold > 0) { accelHold -= dt; if (accelHold <= 0) accelBrake = true; }
     else { vel += Math.min(P.accel, (vmax - vel) * 1.2) * dt; if (vel >= vmax * 0.985) accelHold = 2.5; }
   } else vel += (goal.speed * vmax - vel) * (1 - Math.exp(-dt * 1.5));
   sim.speed = vel / vmax;
