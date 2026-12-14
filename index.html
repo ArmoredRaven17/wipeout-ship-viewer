@@ -345,7 +345,7 @@ uniform sampler2D uTex, uEnv, uTex2, uNmap;
 uniform float uUseN, uSpecP, uClock;
 uniform samplerCube uCube;
 uniform mat4 uView;
-uniform float uUseTex, uUseEnv, uLit, uFlat, uAlpha, uChrome, uEnvK, uNitro, uRefl, uReflK, uFlame;
+uniform float uUseTex, uUseEnv, uLit, uFlat, uAlpha, uChrome, uEnvK, uNitro, uRefl, uReflK, uFlame, uAddA;
 uniform vec4 uFlameK; uniform vec2 uFlameP;
 uniform vec3 uFlatCol, uAmb, uSun, uShine; uniform vec4 uSky, uShineK; uniform float uShineR;
 out vec4 o;
@@ -437,6 +437,8 @@ void main() {
     float fres = pow(1.0 - max(dot(n, -normalize(vV)), 0.0), 3.0);
     c = c * 0.45 + sky * band * (0.62 + 0.38 * fres);
   }
+  // Pulse (PS2) lights: the light texture's alpha is its glow mask and the mesh's vertex alpha fades the glow out
+  if (uAddA > 0.5) c *= t.a * min(vCol.a * 2.008, 1.0);
   o = vec4(c, uAlpha > 0.5 ? clamp(t.a, 0.15, 1.0) : 1.0);
 }`;
 
@@ -505,7 +507,7 @@ function initGL() {
   gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  for (const n of ['uProj','uView','uModel','uTex','uEnv','uUseTex','uUseEnv','uLit','uFlat','uFlatCol','uAlpha','uChrome','uCube','uEnvK','uUvOff','uNitro','uRefl','uTex2','uReflK','uFlame','uFlameK','uFlameP','uNmap','uUseN','uSpecP','uClock','uAmb','uSun','uSky','uShine','uShineK','uShineR']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uProj','uView','uModel','uTex','uEnv','uUseTex','uUseEnv','uLit','uFlat','uAddA','uFlatCol','uAlpha','uChrome','uCube','uEnvK','uUvOff','uNitro','uRefl','uTex2','uReflK','uFlame','uFlameK','uFlameP','uNmap','uUseN','uSpecP','uClock','uAmb','uSun','uSky','uShine','uShineK','uShineR']) U[n] = gl.getUniformLocation(prog, n);
   for (const n of ['aPos','aNrm','aUv','aCol','aUv2','aTan']) A[n] = gl.getAttribLocation(prog, n);
 }
 
@@ -1019,6 +1021,7 @@ function draw(t) {
       gl.uniform1f(U.uReflK, reflK);
       gl.uniform1f(U.uChrome, chrome && !reflK ? (cube ? 2 : 1) : 0);
       gl.uniform1f(U.uUseTex, useTex || add ? 1 : 0);
+      gl.uniform1f(U.uAddA, add && g.addA ? 1 : 0);
       // Fury's plain "diffuse_vcol" shader is paint x vertex colour x light and nothing else: no highlight
       gl.uniform1f(U.uLit, add || g.plume != null ? 0 : /^(detonator_)?diffuse_vcol$/.test(g.texName || '') ? 0.75 : 1);
       // Ship lights: each light reads one column of the "colours_flashing" strip, and the game runs
