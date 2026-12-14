@@ -104,7 +104,7 @@
     <div id="platform"></div>
     <div id="teams"></div>
     <div class="opts">
-      <label><input type="checkbox" id="oSpin" checked> Auto-rotate</label>
+      <label><input type="checkbox" id="oSpin"> Auto-rotate</label>
       <label><input type="checkbox" id="oTex" checked> Textures</label>
       <label><input type="checkbox" id="oEnv" checked> Reflections</label>
       <label><input type="checkbox" id="oGlow" checked> Lights &amp; glass</label>
@@ -921,11 +921,18 @@ function draw(t) {
     else if (mode === 'top') txt = 'Top speed \u2248 ' + top + ' km/h';
     else if (mode === 'cruise' || mode === 'brake') txt = now + ' km/h';
     else if (mode === 'flaps' && P.s.brake.angle) txt = 'Airbrakes open ' + P.s.brake.angle + '\u00b0 \u00b7 ' + (P.s.brake.angle / P.s.brake.up).toFixed(2) + ' s to open, ' + (P.s.brake.angle / P.s.brake.down).toFixed(2) + ' s to close';
-    if (P.c.raw) txt = mode === 'hover' ? '' : 'Thrust ' + P.c.raw.thrust + ' \u00b7 resistance ' + P.c.raw.resistance + ' \u00b7 turn rate ' + P.c.raw.turn;   // no km/h: the files give no conversion
+    if (P.c.raw) {   // PlayStation / N64: what the game's own HUD routine would show at this speed (see build_stats.py)
+      const h = P.s.hud, v = (mode === 'top' ? 1 : sim.speed) * P.c.top;
+      if (mode === 'hover' && sim.speed < 0.02 || !h) txt = '';
+      else if (h.kind === 'number') txt = 'HUD speed ' + Math.floor(h.mul * Math.floor(v / h.div) / h.per) + ' \u00b7 speed bar ' + Math.min(h.barMax, Math.floor(v / h.div / P.c.hudDiv)) + '%';
+      else if (h.kind === 'segments') txt = 'HUD speed bar ' + Math.min(h.max, Math.floor(v / h.per)) + '/' + h.max + ' segments';
+      else txt = 'HUD speed bar reading ' + Math.floor(v / h.div / P.c.hudDiv);
+      if (mode === 'top') txt = 'Top speed: ' + txt;
+    }
     if (txt && mode !== 'flaps') txt = P.c.name + ' \u00b7 ' + txt;
   }
   drawSpeed(P && !P.c.raw && sim.ground > 0.5 && mode !== 'flaps' && mode !== 'hover' ? Math.round(vel * 3.6) + ' KM/H' : '');
-  if (txt !== readoutText) { readoutText = txt; $('readout').textContent = txt; $('readout').title = 'Estimate from the ship\u2019s handling stats; the units and formulas are assumed.'; }
+  if (txt !== readoutText) { readoutText = txt; $('readout').textContent = txt; $('readout').title = P && P.c.raw ? 'Top speed and HUD reading follow the game\u2019s own ship update and HUD code; how fast the ship gets there in this viewer is not the game\u2019s.' : 'Estimate from the ship\u2019s handling stats; the units and formulas are assumed.'; }
   const ts = t / 1000, sh = sim.speed * sim.speed;
   const bobY = sim.bob * (0.07 * Math.sin(ts * 1.7) + 0.03 * Math.sin(ts * 2.9)) + sh * 0.012 * Math.sin(ts * 37);
   const roll = sim.roll + sim.bob * 0.02 * Math.sin(ts * 1.1) + sh * 0.004 * Math.sin(ts * 29);
