@@ -47,6 +47,7 @@
   #fe { margin-top:12px; width:max-content; min-width:250px; pointer-events:auto; display:grid; gap:5px; font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
   #fe:empty { display:none; }
   #fe .row { width:250px; display:grid; grid-template-columns:74px 1fr 30px; gap:8px; align-items:center; }
+  #fe .row.raw { grid-template-columns:1fr 0 auto; } #fe .row.raw span:first-child { white-space:nowrap; }
   #fe .bar { height:6px; background:rgba(255,255,255,.08); clip-path:polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
   #fe .bar i { display:block; height:100%; background:var(--accent); transition:width .25s, background .25s; }
   #fe .num { color:var(--text); text-align:right; font-variant-numeric:tabular-nums; }
@@ -698,10 +699,10 @@ function showStats() {
   }
   if (s.rawRows) {   // PlayStation / N64: the handling table's own numbers for the chosen speed class
     const c = s.classes.find(x => x.name === clsName) || s.classes[0];
-    const head = document.createElement('div'); head.className = 'row'; head.innerHTML = '<span></span><span></span><span class="num"></span>';
+    const head = document.createElement('div'); head.className = 'row raw'; head.innerHTML = '<span></span><span></span><span class="num"></span>';
     head.children[0].textContent = 'Class'; head.children[2].textContent = c.name; box.appendChild(head);
     for (const [k, label] of s.rawRows) {
-      const row = document.createElement('div'); row.className = 'row'; row.innerHTML = '<span></span><span></span><span class="num"></span>';
+      const row = document.createElement('div'); row.className = 'row raw'; row.innerHTML = '<span></span><span></span><span class="num"></span>';
       row.children[0].textContent = label; row.children[2].textContent = c.raw[k];
       row.title = 'As stored in the game\u2019s handling table; the game\u2019s units are not in the files';
       box.appendChild(row);
