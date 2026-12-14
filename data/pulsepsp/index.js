@@ -337,6 +337,174 @@ SHIP_GAME({
      "tris": 931
     }
    ]
+  },
+  {
+   "id": "auricom",
+   "name": "Auricom",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Standard",
+     "file": "pulsepsp/auricom_ship.js",
+     "tris": 1178
+    },
+    {
+     "id": "alt",
+     "name": "Alt",
+     "file": "pulsepsp/auricom_alt.js",
+     "tris": 1178
+    },
+    {
+     "id": "eliminator",
+     "name": "Eliminator",
+     "file": "pulsepsp/auricom_eliminator.js",
+     "tris": 1178
+    },
+    {
+     "id": "extra",
+     "name": "Extra",
+     "file": "pulsepsp/auricom_extra.js",
+     "tris": 811
+    },
+    {
+     "id": "zone",
+     "name": "Zone",
+     "file": "pulsepsp/auricom_zone.js",
+     "tris": 931
+    },
+    {
+     "id": "zone01",
+     "name": "Zone (Race)",
+     "file": "pulsepsp/auricom_zone01.js",
+     "tris": 931
+    }
+   ]
+  },
+  {
+   "id": "harimau",
+   "name": "Harimau",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Standard",
+     "file": "pulsepsp/harimau_ship.js",
+     "tris": 888
+    },
+    {
+     "id": "alt",
+     "name": "Alt",
+     "file": "pulsepsp/harimau_alt.js",
+     "tris": 888
+    },
+    {
+     "id": "eliminator",
+     "name": "Eliminator",
+     "file": "pulsepsp/harimau_eliminator.js",
+     "tris": 888
+    },
+    {
+     "id": "extra",
+     "name": "Extra",
+     "file": "pulsepsp/harimau_extra.js",
+     "tris": 866
+    },
+    {
+     "id": "zone",
+     "name": "Zone",
+     "file": "pulsepsp/harimau_zone.js",
+     "tris": 931
+    },
+    {
+     "id": "zone01",
+     "name": "Zone (Race)",
+     "file": "pulsepsp/harimau_zone01.js",
+     "tris": 931
+    }
+   ]
+  },
+  {
+   "id": "icaras",
+   "name": "Icaras",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Standard",
+     "file": "pulsepsp/icaras_ship.js",
+     "tris": 893
+    },
+    {
+     "id": "alt",
+     "name": "Alt",
+     "file": "pulsepsp/icaras_alt.js",
+     "tris": 860
+    },
+    {
+     "id": "eliminator",
+     "name": "Eliminator",
+     "file": "pulsepsp/icaras_eliminator.js",
+     "tris": 860
+    },
+    {
+     "id": "extra",
+     "name": "Extra",
+     "file": "pulsepsp/icaras_extra.js",
+     "tris": 981
+    },
+    {
+     "id": "zone",
+     "name": "Zone",
+     "file": "pulsepsp/icaras_zone.js",
+     "tris": 931
+    },
+    {
+     "id": "zone01",
+     "name": "Zone (Race)",
+     "file": "pulsepsp/icaras_zone01.js",
+     "tris": 931
+    }
+   ]
+  },
+  {
+   "id": "mantis",
+   "name": "Mirage",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Standard",
+     "file": "pulsepsp/mantis_ship.js",
+     "tris": 1137
+    },
+    {
+     "id": "alt",
+     "name": "Alt",
+     "file": "pulsepsp/mantis_alt.js",
+     "tris": 1105
+    },
+    {
+     "id": "eliminator",
+     "name": "Eliminator",
+     "file": "pulsepsp/mantis_eliminator.js",
+     "tris": 1105
+    },
+    {
+     "id": "extra",
+     "name": "Extra",
+     "file": "pulsepsp/mantis_extra.js",
+     "tris": 780
+    },
+    {
+     "id": "zone",
+     "name": "Zone",
+     "file": "pulsepsp/mantis_zone.js",
+     "tris": 931
+    },
+    {
+     "id": "zone01",
+     "name": "Zone (Race)",
+     "file": "pulsepsp/mantis_zone01.js",
+     "tris": 931
+    }
+   ]
   }
  ]
 });
