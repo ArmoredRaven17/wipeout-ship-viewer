@@ -143,8 +143,10 @@ function SHIP_GAME(g) { SHIP_GAMES.push(g); }
 <script src="data/ui_fonts.js" onerror="void 0"></script>
 <script src="data/teams.js" onerror="void 0"></script>
 <script src="data/wipeout1/index.js" onerror="void 0"></script>
+<script src="data/wipeout2097/index.js" onerror="void 0"></script>
 <script src="data/wipeout64/index.js" onerror="void 0"></script>
 <script src="data/wipeout3/index.js" onerror="void 0"></script>
+<script src="data/fusion/index.js" onerror="void 0"></script>
 <script src="data/pure/index.js" onerror="void 0"></script>
 <script src="data/pulsepsp/index.js" onerror="void 0"></script>
 <script src="data/hd/index.js" onerror="void 0"></script>
@@ -153,7 +155,7 @@ function SHIP_GAME(g) { SHIP_GAMES.push(g); }
 <script src="data/2048/index.js" onerror="void 0"></script>
 <script>
 if (SHIP_INDEX && SHIP_INDEX.length) SHIP_GAMES.unshift({ id: 'pulse', name: 'Pulse', teams: SHIP_INDEX });
-const GAME_ORDER = ['wipeout1', 'wipeout64', 'wipeout3', 'pure', 'pulse', 'pulsepsp', 'hd', 'hdvita', '2048'];
+const GAME_ORDER = ['wipeout1', 'wipeout2097', 'wipeout64', 'wipeout3', 'fusion', 'pure', 'pulse', 'pulsepsp', 'hd', 'hdvita', '2048'];
 SHIP_GAMES.sort((a, b) => GAME_ORDER.indexOf(a.id) - GAME_ORDER.indexOf(b.id));
 // One tab per title; a game that exists on two platforms gets a toggle under the tabs.
 const PLATFORMS = { pulse: ['Pulse', 'PS2'], pulsepsp: ['Pulse', 'PSP'], hd: ['Fury', 'PS3'], hdvita: ['Fury', 'Vita'] };
@@ -303,7 +305,7 @@ function teamTheme(id) {
   return t ? { a: legible(t.a), b: t.b ? legible(t.b) : [230, 235, 242] } : null;
 }
 function themeForModel(m) {
-  if (!m.theme) m.theme = teamTheme(SHIP_INDEX[teamIdx].id);
+  if (!m.theme) m.theme = SHIP_INDEX[teamIdx].theme || teamTheme(SHIP_INDEX[teamIdx].id) || null;   // a team colour written by the build (Fusion): one per team, not per ship
   if (m.theme) return applyTheme(m.theme);
   // every texture on solid surfaces counts, by how much of the ship it covers
   const use = {};
@@ -707,7 +709,7 @@ function showStats() {
     for (const [k, label] of s.rawRows) {
       const row = document.createElement('div'); row.className = 'row raw'; row.innerHTML = '<span></span><span></span><span class="num"></span>';
       row.children[0].textContent = label; row.children[2].textContent = c.raw[k];
-      row.title = 'As stored in the game\u2019s handling table; the game\u2019s units are not in the files';
+      row.title = s.rawNote || 'As stored in the game\u2019s handling table; the game\u2019s units are not in the files';
       box.appendChild(row);
     }
   }
@@ -816,6 +818,11 @@ function select(ti, vid) {
   const team = SHIP_INDEX[ti];
   const v = team.variants.find(x => x.id === vid) || team.variants[0];
   teamIdx = ti; variantId = v.id;
+  {   // Fusion: the speed class is what picks the model (build_stats.py), so the class follows the model shown
+    const st = typeof SHIP_STATS !== 'undefined' && (SHIP_STATS[SHIP_GAMES[gameIdx].id] || {})[SHIP_INDEX[ti].id];
+    const c = st && st.classModels && st.classes.find(x => x.name.toLowerCase() === v.name.toLowerCase());
+    if (c) { clsName = c.name; uiKey = ''; }
+  }
   if (grouped) {
     $('selTeam').value = team.team; $('selType').value = team.type;
   }
@@ -927,11 +934,12 @@ function draw(t) {
     else if (mode === 'flaps' && P.s.brake.angle) txt = 'Airbrakes open ' + P.s.brake.angle + '\u00b0 \u00b7 ' + (P.s.brake.angle / P.s.brake.up).toFixed(2) + ' s to open, ' + (P.s.brake.angle / P.s.brake.down).toFixed(2) + ' s to close';
     if (P.c.raw) {   // PlayStation / N64: what the game's own HUD routine would show at this speed (see build_stats.py)
       const h = P.s.hud, v = (mode === 'top' ? 1 : sim.speed) * P.c.top;
-      if (mode === 'hover' && sim.speed < 0.02 || !h) txt = '';
+      if (!h) txt = mode === 'top' ? 'Max speed ' + P.c.top + ' (the game\u2019s own units)' : '';   // no HUD routine read for this game
+      else if (mode === 'hover' && sim.speed < 0.02) txt = '';
       else if (h.kind === 'number') txt = 'HUD speed ' + Math.floor(h.mul * Math.floor(v / h.div) / h.per) + ' \u00b7 speed bar ' + Math.min(h.barMax, Math.floor(v / h.div / P.c.hudDiv)) + '%';
       else if (h.kind === 'segments') txt = 'HUD speed bar ' + Math.min(h.max, Math.floor(v / h.per)) + '/' + h.max + ' segments';
       else txt = 'HUD speed bar reading ' + Math.floor(v / h.div / P.c.hudDiv);
-      if (mode === 'top') txt = 'Top speed: ' + txt;
+      if (mode === 'top' && h) txt = 'Top speed: ' + txt;
     }
     if (txt && mode !== 'flaps') txt = P.c.name + ' \u00b7 ' + txt;
   }
