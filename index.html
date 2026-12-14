@@ -697,6 +697,7 @@ function showStats() {
     row.children[0].textContent = label; row.children[2].textContent = fe[k] + '/' + fe.max;
     row.querySelector('i').style.width = Math.min(100, fe[k] / fe.max * 100) + '%';
     row.classList.toggle('over', fe[k] > fe.max);   // a rating past the top of the scale
+    if (s.feNote && fe === s.fe) row.title = s.feNote;
     box.appendChild(row);
   }
   if (s.rawRows) {   // PlayStation / N64: the handling table's own numbers for the chosen speed class
