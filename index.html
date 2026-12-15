@@ -661,7 +661,7 @@ function buildModel(data) {
 // ------------------------------------------------------------------ state
 const cache = {}, pending = {};
 let model = null, gameIdx = 0, teamIdx = 0, variantId = 'ship';
-const cam = { yaw: 2.4, pitch: 0.38, dist: 2.6, pan: [0, 0] };
+const cam = { yaw: 0.75, pitch: 0.3, dist: 2.3, pan: [0, 0] };
 let lastInput = 0;
 
 // ------------------------------------------------------------------ motion
@@ -1127,7 +1127,7 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', () => { drag = null; canvas.classList.remove('drag'); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(0.6, Math.min(8, cam.dist * Math.exp(e.deltaY * 0.001))); lastInput = performance.now(); }, { passive: false });
-canvas.addEventListener('dblclick', () => { cam.pan = [0, 0]; cam.dist = 2.6; });
+canvas.addEventListener('dblclick', () => { cam.pan = [0, 0]; cam.dist = 2.3; });
 addEventListener('keydown', e => {
   if (!SHIP_INDEX) return;
   const n = SHIP_INDEX.length;
