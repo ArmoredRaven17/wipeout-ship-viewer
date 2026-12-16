@@ -104,6 +104,20 @@
   #speed { display:none; height:44px; }
   #readout { color:var(--text); font-size:12px; text-align:center; text-shadow:0 1px 3px #000; min-height:16px; font-variant-numeric:tabular-nums; text-transform:uppercase; letter-spacing:.08em; }
   #hint { position:absolute; left:24px; bottom:14px; color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.1em; }
+  /* covers the old ship until the next one is complete; the bar only moves, as the browser gives no progress for these files */
+  #loader { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; pointer-events:none; opacity:0; visibility:hidden;
+    transition:opacity .25s, visibility 0s .25s; background:radial-gradient(ellipse at 50% 50%, rgba(var(--a),.2), rgba(var(--a),.05) 45%, transparent 72%) var(--bg); }
+  #loader.on { opacity:1; visibility:visible; transition:none; }
+  #loader.failed > * { display:none; }
+  #loaderLogo { height:84px; max-width:min(340px, 70%); object-fit:contain; }
+  #loaderLogo:not([src]), #loaderLogo[src] + #loaderName { display:none; }
+  #loaderName { color:var(--text); font-size:44px; font-weight:700; letter-spacing:.04em; line-height:1; }
+  #loaderText { color:var(--accent); font-size:22px; font-weight:700; letter-spacing:.12em; line-height:1; }
+  #loaderBar { width:min(260px, 60%); height:6px; overflow:hidden; background:rgba(var(--a),.18); transform:skewX(-30deg); }
+  #loaderBar i { display:block; width:40%; height:100%; background:linear-gradient(90deg, var(--accent) 0 70%, var(--accent2) 70% 100%); animation:load 1.1s linear infinite; }
+  #loader:not(.on) #loaderBar i { animation-play-state:paused; }
+  @keyframes load { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { #loaderBar i { animation:none; width:100%; } }
   #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
     color:var(--dim); padding:40px; pointer-events:none; white-space:pre-line; }
 </style>
@@ -126,6 +140,7 @@
   </aside>
   <main>
     <canvas id="gl"></canvas>
+    <div id="loader" role="status"><img id="loaderLogo" alt=""><div id="loaderName"></div><div id="loaderText"></div><div id="loaderBar"><i></i></div></div>
     <div id="top">
       <div id="info"><div id="titlerow"><div id="title"></div><img id="titleLogo" alt=""></div><div id="titlebar"></div><div id="stats"></div><div id="fe"></div></div>
       <div id="variants"></div>
@@ -338,8 +353,9 @@ function teamTheme(id) {
   const t = TEAM_COLORS[SHIP_GAMES[gameIdx].id + '/' + id] || TEAM_COLORS[id] || TEAM_COLORS[id.replace(/_\d+$/, '')];   // a game's own colour first
   return t ? { a: legible(t.a), b: t.b ? legible(t.b) : [230, 235, 242] } : null;
 }
+function themeForTeam(team) { return team.theme || teamTheme(team.id) || null; }
 function themeForModel(m) {
-  if (!m.theme) m.theme = SHIP_INDEX[teamIdx].theme || teamTheme(SHIP_INDEX[teamIdx].id) || null;   // a team colour written by the build (Fusion): one per team, not per ship
+  if (!m.theme) m.theme = themeForTeam(SHIP_INDEX[teamIdx]);   // a team colour written by the build (Fusion): one per team, not per ship
   if (m.theme) return applyTheme(m.theme);
   // every texture on solid surfaces counts, by how much of the ship it covers
   const use = {};
@@ -596,7 +612,8 @@ function bytes(b64) { const s = atob(b64), a = new Uint8Array(s.length); for (le
 // Reflection cube maps exported from the games (data/<game>/env.js), by game id.
 const cubes = {}; let blankCube = null;
 function makeCube(faces) {
-  const t = gl.createTexture(); let left = 6;
+  const t = gl.createTexture(); let left = 6, done;
+  t.ready = new Promise(r => done = r);
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
   faces.forEach((url, i) => {
     gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255]));
@@ -604,8 +621,9 @@ function makeCube(faces) {
     img.onload = () => {
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
       gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      if (!--left) { gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+      if (!--left) { gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); done(); }
     };
+    img.onerror = done;
     img.src = url;
   });
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -616,6 +634,9 @@ function probeFor(game) {       // Vita Fury: a light probe picture from one of 
   const url = typeof SHIP_PROBE !== 'undefined' && SHIP_PROBE[game];
   if (!(game in probes)) probes[game] = url ? makeTexture(url, 'linear') : null;
   return probes[game];
+}
+function haloFor() {            // 2048: the engine glow's fade (build_2048.py)
+  return haloTex = haloTex || makeTexture(window.SHIP_HALO.facing, 'linear');
 }
 function cubeFor(game) {
   // 2048 reflects the live track through its paint, so it has no map of its own: it borrows Fury's sky
@@ -632,9 +653,10 @@ function makeTexture(url, sampling) {
   gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255]));
   if (!url) return t;
-  const img = new Image();
+  const img = new Image(); let done;
+  t.ready = new Promise(r => done = r); img.onerror = done;
   img.onload = () => {
-    gl.bindTexture(gl.TEXTURE_2D, t);
+    done(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     if (sampling === 'nearest' || sampling === 'linear') {
       const f = sampling === 'nearest' ? gl.NEAREST : gl.LINEAR;
@@ -692,6 +714,9 @@ function buildModel(data) {
     const score = s => { const q = xform(rotAxis(axis, 0.5 * s, b.p), c); return (q[1] - c[1]) + 0.3 * (Math.abs(q[0]) - Math.abs(c[0])); };
     return { axis, pivot: b.p, sign: b.s || (score(1) >= score(-1) ? 1 : -1), side: c[0] >= 0 ? 1 : -1 };   // b.s: the direction is known from the game's code
   });
+  // everything this ship is drawn with: its textures and the pictures its game's ships share
+  const game = data.game || 'pulse', shared = [cubeFor(game), probeFor(game), /2048/.test(game + data.team) && window.SHIP_HALO ? haloFor() : null];
+  m.ready = Promise.all([...m.textures, m.flameTex, ...shared].map(t => t && t.ready)).then(() => { m.complete = true; });
   m.engines = data.engines && data.engines.length ? data.engines : null;
   if (m.min[0] > m.max[0]) { m.min = [-3,-1,-6]; m.max = [3,1,6]; }
   m.center = m.min.map((v, k) => (v + m.max[k]) / 2);
@@ -819,6 +844,20 @@ window.SHIP_LOADED = data => {
   if (pending[key]) { pending[key](); delete pending[key]; }
 };
 
+let loaderTimer = 0;
+function loading(team) {   // team: show the loading screen in its colours; null: take it down
+  clearTimeout(loaderTimer); loaderTimer = 0;
+  const L = $('loader'); L.classList.remove('failed');
+  if (!team) { L.classList.remove('on'); return; }
+  applyTheme(themeForTeam(team) || { a: [226, 232, 240], b: [120, 200, 255] });
+  const lg = teamLogo(team.id), im = $('loaderLogo');
+  if (lg) im.src = lg; else im.removeAttribute('src');
+  bm($('loaderName'), 'title', team.name.toUpperCase(), 44);
+  bm($('loaderText'), 'title', 'LOADING...', 22);
+  // a ship that is there almost at once does not flash the screen
+  loaderTimer = setTimeout(() => L.classList.add('on'), model ? 80 : 0);
+}
+
 let chromeNow = false, grouped = false;
 const UNUSED_NOTE = 'Not usable in game, but found in files';   // variants flagged unused in the index
 function selectGame(gi, keep) {
@@ -900,7 +939,8 @@ function select(ti, vid) {
   const key = SHIP_GAMES[gameIdx].id + '/' + (v.key || team.id + '_' + v.id);
   const show = () => {
     if (SHIP_INDEX[teamIdx] !== team || variantId !== v.id) return;
-    model = cache[key]; chromeNow = !!v.chrome; fail(''); themeForModel(model);
+    if (!cache[key].complete) { cache[key].ready.then(show); return; }
+    loading(null); model = cache[key]; chromeNow = !!v.chrome; fail(''); themeForModel(model);
     $('stats').textContent = v.name + ' · ' + model.data.tris.toLocaleString() + ' triangles · ' + model.data.textures.length + ' textures'
       + (v.unused ? ' · * ' + UNUSED_NOTE : '');
     $('sheets').innerHTML = '';
@@ -911,11 +951,19 @@ function select(ti, vid) {
       f.appendChild(im); $('sheets').appendChild(f);
     });
   };
+  if (cache[key] && cache[key].complete) return show();
+  fail(''); loading(team); $('stats').textContent = v.name;
   if (cache[key]) return show();
+  const asked = pending[key];
   pending[key] = show;
+  if (asked) return;   // already on its way
   const s = document.createElement('script');
   s.src = assetUrl(v.file);
-  s.onerror = () => fail('Could not load ' + s.src);
+  s.onerror = () => {
+    delete pending[key];
+    if (SHIP_INDEX[teamIdx] !== team || variantId !== v.id) return;
+    clearTimeout(loaderTimer); $('loader').classList.add('on', 'failed'); fail('Could not load ' + s.src);
+  };
   document.head.appendChild(s);
 }
 
@@ -1096,7 +1144,7 @@ function draw(t) {
       gl.uniform1f(U.uAddA, add && g.addA ? 1 : 0);
       const halo = add && g.texName === '2048_engine_additive' && window.SHIP_HALO;
       if (halo) {
-        haloTex = haloTex || makeTexture(halo.facing, 'linear');
+        haloFor();
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, haloTex);
         gl.uniform2f(U.uFlameP, (performance.now() / 1000 * halo.speed) % 1, halo.scale);
       }
