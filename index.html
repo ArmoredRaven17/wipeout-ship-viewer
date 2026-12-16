@@ -801,8 +801,10 @@ function target(t) {
   else if (mode === 'cruise') { k.speed = 0.45; k.throttle = 0.45; k.bob = 0.5; }
   else if (mode === 'accel') { const p = (t % 6) / 6; k.speed = 0.15 + 0.85 * Math.min(1, p * 1.25); k.throttle = p < 0.8 ? 1 : 0.2; k.pitch = p < 0.8 ? -0.05 : 0.01; k.bob = 0.3; }
   else if (mode === 'top') { k.speed = 1; k.throttle = 0.9; k.bob = 0.25; k.pitch = -0.01; }
-  else if (mode === 'turn') { const s = Math.sin(t * 0.9), d = Math.abs(s) > 0.25 ? Math.sign(s) : 0; k.speed = 0.7; k.throttle = 0.6; k.roll = -0.42 * d; k.yaw = 0.16 * d; k.bob = 0.3;
-    if (d > 0) k.brakeL = 1; if (d < 0) k.brakeR = 1; }
+  else if (mode === 'turn') {   // left and right on steering alone, then left and right with the inside airbrake
+    k.air = Math.floor(t * 0.9 / (Math.PI * 2)) % 2 === 1;
+    const s = Math.sin(t * 0.9), d = Math.abs(s) > 0.25 ? Math.sign(s) : 0; k.speed = 0.7; k.throttle = 0.6; k.roll = -0.42 * d; k.yaw = 0.16 * d; k.bob = 0.3;
+    if (k.air) { if (d > 0) k.brakeL = 1; if (d < 0) k.brakeR = 1; } }
   else if (mode === 'brake') { const p = (t % 5) / 5; k.speed = p < 0.6 ? 1 - p * 1.3 : 0.22 + (p - 0.6) * 1.95; k.throttle = p < 0.6 ? 0 : 1; k.brakeL = k.brakeR = p < 0.6 ? 1 : 0; k.pitch = p < 0.6 ? 0.06 : -0.04; k.bob = 0.3; }
   return k;
 }
@@ -975,7 +977,7 @@ function draw(t) {
   }
   const brakeAngle = P && P.s.brake.angle ? P.s.brake.angle * Math.PI / 180 : 0.85;
   // the floor moves under the ship: forwards is +z, left is +x
-  const turnRate = P ? P.turn + P.ab : 0.6, turnDir = mode === 'turn' ? -Math.sign(goal.roll) : 0;
+  const turnRate = P ? P.turn + (goal.air ? P.ab : 0) : 0.6, turnDir = mode === 'turn' ? -Math.sign(goal.roll) : 0;
   yawRate += (turnDir * turnRate - yawRate) * ease;
   heading = (heading - yawRate * dt) % (Math.PI * 2);
   const cell = P ? (P.s.length || 13) : r * 0.35;
@@ -984,7 +986,7 @@ function draw(t) {
   let txt = '';
   if (P && sim.ground > 0.5) {
     const top = Math.round(P.c.engine), now = Math.round(vel * 3.6);
-    if (mode === 'turn') txt = 'Turning radius \u2248 ' + Math.round(vmax / (P.turn + P.ab)) + ' m with airbrake, ' + Math.round(vmax / P.turn) + ' m steering only \u00b7 ' + top + ' km/h';
+    if (mode === 'turn') txt = 'Turning radius \u2248 ' + Math.round(vmax / P.turn) + ' m no airbrake, ' + Math.round(vmax / (P.turn + P.ab)) + ' m with airbrake \u00b7 ' + top + ' km/h';
     else if (mode === 'accel') txt = '0 \u2192 ' + top + ' km/h in \u2248 ' + accelTime(P).toFixed(1) + ' s \u00b7 ' + now + ' km/h';
     else if (mode === 'top') txt = 'Top speed \u2248 ' + top + ' km/h';
     else if (mode === 'cruise' || mode === 'brake') txt = now + ' km/h';
@@ -998,8 +1000,10 @@ function draw(t) {
       else txt = 'HUD speed bar reading ' + Math.floor(v / h.div / P.c.hudDiv);
       if (mode === 'top' && h) txt = 'Top speed: ' + txt;
     }
+    if (mode === 'turn' && P.c.raw) txt = (goal.air ? 'With airbrake' : 'No airbrake') + (txt ? ' \u00b7 ' + txt : '');
     if (txt && mode !== 'flaps') txt = P.c.name + ' \u00b7 ' + txt;
   }
+  if (!P && mode === 'turn') txt = goal.air ? 'With airbrake' : 'No airbrake';
   drawSpeed(P && !P.c.raw && sim.ground > 0.5 && mode !== 'flaps' && mode !== 'hover' ? Math.round(vel * 3.6) + ' KM/H' : '');
   if (txt !== readoutText) { readoutText = txt; $('readout').textContent = txt; $('readout').title = P && P.c.raw ? 'Top speed and HUD reading follow the game\u2019s own ship update and HUD code; how fast the ship gets there in this viewer is not the game\u2019s.' : 'Estimate from the ship\u2019s handling stats; the units and formulas are assumed.'; }
   const ts = t / 1000, sh = sim.speed * sim.speed;
