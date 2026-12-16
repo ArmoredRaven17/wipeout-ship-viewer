@@ -7,3 +7,8 @@
 !/logos/
 !/icon.png
 !/icon-180.png
+
+# The PS4 ships: published from wipeout-ship-viewer-assets-<n>
+/data/omega/*
+!/data/omega/index.js
+!/data/omega/env.js

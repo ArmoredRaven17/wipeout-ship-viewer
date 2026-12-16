@@ -165,10 +165,18 @@ function SHIP_GAME(g) { SHIP_GAMES.push(g); }
 <script src="data/hdvita/index.js" onerror="void 0"></script>
 <script src="data/hdvita/env.js" onerror="void 0"></script>
 <script src="data/2048/index.js" onerror="void 0"></script>
+<script src="data/asset-sites.js" onerror="void 0"></script>
 <script src="data/omega/index.js" onerror="void 0"></script>
 <script src="data/omega/env.js" onerror="void 0"></script>
 <script>
 if (SHIP_INDEX && SHIP_INDEX.length) SHIP_GAMES.unshift({ id: 'pulse', name: 'Pulse', teams: SHIP_INDEX });
+// The PS4 ships are too big for one GitHub Pages site, so on github.io they come from the asset sites listed in
+// data/asset-sites.js (publish_split.py). Anywhere else every file is under data/.
+function assetUrl(file) {
+  const a = window.ASSET_SITES, [folder, name] = file.split('/');
+  const n = a && location.hostname.endsWith('github.io') && a.rules[folder] && a.units[folder + '/' + name[0]];
+  return n ? a.base + n + '/' + file : 'data/' + file;
+}
 const GAME_ORDER = ['wipeout1', 'wipeout2097', 'wipeout64', 'wipeout3', 'fusion', 'pure', 'pulse', 'pulsepsp', 'hd', 'hdvita', '2048', 'omega'];
 SHIP_GAMES.sort((a, b) => GAME_ORDER.indexOf(a.id) - GAME_ORDER.indexOf(b.id));
 // One tab per title; a game that exists on two platforms gets a toggle under the tabs.
@@ -895,8 +903,8 @@ function select(ti, vid) {
   if (cache[key]) return show();
   pending[key] = show;
   const s = document.createElement('script');
-  s.src = 'data/' + v.file;
-  s.onerror = () => fail('Could not load data/' + v.file);
+  s.src = assetUrl(v.file);
+  s.onerror = () => fail('Could not load ' + s.src);
   document.head.appendChild(s);
 }
 
