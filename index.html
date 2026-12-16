@@ -31,8 +31,9 @@
   #games button, #platform button { flex:1; display:flex; align-items:center; justify-content:center; min-height:28px; background:rgba(255,255,255,.05); color:var(--dim); padding:7px 2px 6px; text-align:center;
     clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
   #games button:hover, #platform button:hover { color:var(--text); }
+  #platform button:disabled { opacity:.3; cursor:not-allowed; } #platform button:disabled:hover { color:var(--dim); }
   #games button.on, #platform button.on { background:var(--accent); color:var(--ink); }
-  #teams { overflow:auto; flex:1; padding:0 12px 10px; display:grid; gap:3px; align-content:start; }
+  #teams { overflow:hidden auto; scrollbar-width:thin; scrollbar-color:rgba(var(--a),.5) transparent; grid-template-columns:minmax(0,1fr); flex:1; padding:0 12px 10px; display:grid; gap:3px; align-content:start; }
   #teams.pick { gap:10px; }
   #teams label { display:grid; gap:4px; color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
   #teams select { appearance:none; width:100%; background:rgba(255,255,255,.05) linear-gradient(45deg, transparent 50%, var(--accent) 50%) no-repeat right 12px center / 8px 8px;
@@ -163,16 +164,29 @@ function SHIP_GAME(g) { SHIP_GAMES.push(g); }
 <script src="data/hd/env.js" onerror="void 0"></script>
 <script src="data/hdvita/index.js" onerror="void 0"></script>
 <script src="data/2048/index.js" onerror="void 0"></script>
+<script src="data/omega/index.js" onerror="void 0"></script>
+<script src="data/omega/env.js" onerror="void 0"></script>
 <script>
 if (SHIP_INDEX && SHIP_INDEX.length) SHIP_GAMES.unshift({ id: 'pulse', name: 'Pulse', teams: SHIP_INDEX });
-const GAME_ORDER = ['wipeout1', 'wipeout2097', 'wipeout64', 'wipeout3', 'fusion', 'pure', 'pulse', 'pulsepsp', 'hd', 'hdvita', '2048'];
+const GAME_ORDER = ['wipeout1', 'wipeout2097', 'wipeout64', 'wipeout3', 'fusion', 'pure', 'pulse', 'pulsepsp', 'hd', 'hdvita', '2048', 'omega'];
 SHIP_GAMES.sort((a, b) => GAME_ORDER.indexOf(a.id) - GAME_ORDER.indexOf(b.id));
 // One tab per title; a game that exists on two platforms gets a toggle under the tabs.
-const PLATFORMS = { pulse: ['Pulse', 'PS2'], pulsepsp: ['Pulse', 'PSP'], hd: ['Fury', 'PS3'], hdvita: ['Fury', 'Vita'] };
+const PLATFORMS = { pulse: ['Pulse', 'PS2'], pulsepsp: ['Pulse', 'PSP'], hd: ['Fury', 'PS3'], hdvita: ['Fury', 'Vita'], '2048': ['2048', 'Vita'] };
 // The Vita copy of the Fury ships shares the PS3 game's fonts, team logos and sky map.
 const ASSET_GAME = { hdvita: 'hd' }, assetGame = id => ASSET_GAME[id] || id;
 for (const g of SHIP_GAMES) { const p = PLATFORMS[g.id]; g.title = p ? p[0] : g.name; g.platform = p ? p[1] : ''; }
+// The Omega Collection is the PS4 release of both Fury and 2048, so its ships go under those two titles.
+{
+  const i = SHIP_GAMES.findIndex(g => g.id === 'omega');
+  if (i >= 0) {
+    const o = SHIP_GAMES[i], part = (title, own) => ({ ...o, title, platform: 'PS4', teams: o.teams.filter(t => /2048/.test(t.id) === own) });
+    SHIP_GAMES.splice(i, 1, ...[part('Fury', false), part('2048', true)].filter(g => g.teams.length));
+  }
+}
 const TITLES = [...new Set(SHIP_GAMES.map(g => g.title))];
+// Platform tabs: home consoles first (newest first), then handhelds. The first one is what a title opens on.
+const PLATFORM_ORDER = ['PS4', 'PS3', 'PS2', 'Vita', 'PSP'];
+SHIP_GAMES.sort((a, b) => TITLES.indexOf(a.title) - TITLES.indexOf(b.title) || PLATFORM_ORDER.indexOf(a.platform) - PLATFORM_ORDER.indexOf(b.platform));
 let platformPick = { Pulse: 'PS2' }, zoneRace = false;      // last platform chosen, per title
 </script>
 <script>
@@ -357,6 +371,7 @@ uniform sampler2D uTex, uEnv, uTex2, uNmap;
 uniform float uUseN, uSpecP, uClock;
 uniform samplerCube uCube;
 uniform mat4 uView;
+uniform vec2 uReflF;
 uniform float uUseTex, uUseEnv, uLit, uFlat, uAlpha, uChrome, uEnvK, uNitro, uRefl, uReflK, uFlame, uAddA;
 uniform vec4 uFlameK; uniform vec2 uFlameP;
 uniform vec3 uFlatCol, uAmb, uSun, uShine; uniform vec4 uSky, uShineK; uniform float uShineR;
@@ -437,7 +452,8 @@ void main() {
     c += texture(uEnv, r.xy / m + 0.5).rgb * uEnvK;
   }
   if (uReflK > 0.0) {          // Fury hull paint, as its shader does it: reflection x the skin's alpha x the material's strength
-    c += spec * t.a + texture(uCube, transpose(mat3(uView)) * r).rgb * t.a * uReflK;
+    float rk = uReflK + uReflF.x * pow(clamp(1.0 - dot(n, -normalize(vV)), 0.0, 1.0), uReflF.y);     // Omega's Tigron: stronger at grazing angles
+    c += spec * t.a + texture(uCube, transpose(mat3(uView)) * r).rgb * t.a * rk;
   } else if (uChrome > 1.5) {         // Fury chrome: the game's own sky cube map, masked by the skin's alpha (its specular mask)
     vec3 env = texture(uCube, transpose(mat3(uView)) * r).rgb;
     float fres = pow(1.0 - max(dot(n, -normalize(vV)), 0.0), 3.0);
@@ -519,7 +535,7 @@ function initGL() {
   gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  for (const n of ['uProj','uView','uModel','uTex','uEnv','uUseTex','uUseEnv','uLit','uFlat','uAddA','uFlatCol','uAlpha','uChrome','uCube','uEnvK','uUvOff','uNitro','uRefl','uTex2','uReflK','uFlame','uFlameK','uFlameP','uNmap','uUseN','uSpecP','uClock','uAmb','uSun','uSky','uShine','uShineK','uShineR']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uReflF','uProj','uView','uModel','uTex','uEnv','uUseTex','uUseEnv','uLit','uFlat','uAddA','uFlatCol','uAlpha','uChrome','uCube','uEnvK','uUvOff','uNitro','uRefl','uTex2','uReflK','uFlame','uFlameK','uFlameP','uNmap','uUseN','uSpecP','uClock','uAmb','uSun','uSky','uShine','uShineK','uShineR']) U[n] = gl.getUniformLocation(prog, n);
   for (const n of ['aPos','aNrm','aUv','aCol','aUv2','aTan']) A[n] = gl.getAttribLocation(prog, n);
 }
 
@@ -797,7 +813,7 @@ function selectGame(gi, keep) {
       else { if (variantId !== 'zone') zoneRace = false; variantId = ALIAS[variantId] || variantId; }
       platformPick[g.title] = g.platform; selectGame(SHIP_GAMES.indexOf(g), true);
     };
-    $('platform').appendChild(b);
+    b.platformGame = g; $('platform').appendChild(b);
   }
   $('teams').innerHTML = '';
   grouped = SHIP_INDEX.every(t => t.team && t.type);
@@ -832,6 +848,12 @@ function select(ti, vid) {
     const st = typeof SHIP_STATS !== 'undefined' && (SHIP_STATS[SHIP_GAMES[gameIdx].id] || {})[SHIP_INDEX[ti].id];
     const c = st && st.classModels && st.classes.find(x => x.name.toLowerCase() === v.name.toLowerCase());
     if (c) { clsName = c.name; uiKey = ''; }
+  }
+  // a platform whose release does not have this ship (Tigron, Van-Uber, the VR ships) cannot be picked
+  for (const b of $('platform').children) {
+    const t = b.platformGame.teams.find(t => t.id === team.id);
+    b.disabled = !t || /^vr/.test(v.id) && !t.variants.some(x => x.id === v.id);
+    b.title = b.disabled ? 'This ship is not in the ' + b.platformGame.platform + ' version' : '';
   }
   if (grouped) {
     $('selTeam').value = team.team; $('selType').value = team.type;
@@ -1037,7 +1059,7 @@ function draw(t) {
       }
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube || blankCube); gl.uniform1i(U.uCube, 2);
       const reflK = g.reflK && cube && useTex && $('oEnv').checked ? g.reflK : 0;
-      gl.uniform1f(U.uReflK, reflK);
+      gl.uniform1f(U.uReflK, reflK); gl.uniform2f(U.uReflF, g.reflF ? g.reflF[0] : 0, g.reflF ? g.reflF[1] : 1);
       gl.uniform1f(U.uChrome, chrome && !reflK ? (cube ? 2 : 1) : 0);
       gl.uniform1f(U.uUseTex, useTex || add ? 1 : 0);
       gl.uniform1f(U.uAddA, add && g.addA ? 1 : 0);
