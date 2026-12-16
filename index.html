@@ -163,6 +163,7 @@ function SHIP_GAME(g) { SHIP_GAMES.push(g); }
 <script src="data/hd/index.js" onerror="void 0"></script>
 <script src="data/hd/env.js" onerror="void 0"></script>
 <script src="data/hdvita/index.js" onerror="void 0"></script>
+<script src="data/hdvita/env.js" onerror="void 0"></script>
 <script src="data/2048/index.js" onerror="void 0"></script>
 <script src="data/omega/index.js" onerror="void 0"></script>
 <script src="data/omega/env.js" onerror="void 0"></script>
@@ -413,7 +414,8 @@ void main() {
     float K = uShineK.z + uShineK.x * pow(clamp(1.0 - nv, 0.0, 1.0), uShineK.y);
     vec3 base = min(vCol.rgb * 2.008, vec3(1.0)) * uShineK.w * t.rgb;
     vec3 c = base + K * (t.rgb + uShine - base);
-    vec3 env = texture(uCube, transpose(mat3(uView)) * r).rgb * uRefl;
+    vec3 R = transpose(mat3(uView)) * r;      // the probe picture: two round views side by side, looked up as the shader does
+    vec3 env = texture(uEnv, vec2(R.x <= 0.0 ? 0.25 - 0.25 * R.z : 0.75 + 0.25 * R.z, 0.5 + 0.5 * R.y)).rgb * uRefl;
     o = vec4(max(c, vec3(0.0)) * max(uAmb + max(sNL, 0.0) * uSun, vec3(0.0)) + env * t.a * uShineR, 1.0);
     return;
   }
@@ -591,6 +593,12 @@ function makeCube(faces) {
   });
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   return t;
+}
+const probes = {};
+function probeFor(game) {       // Vita Fury: a light probe picture from one of the game's tracks (build_hdvita.py)
+  const url = typeof SHIP_PROBE !== 'undefined' && SHIP_PROBE[game];
+  if (!(game in probes)) probes[game] = url ? makeTexture(url, 'linear') : null;
+  return probes[game];
 }
 function cubeFor(game) {
   // 2048 reflects the live track through its paint, so it has no map of its own: it borrows Fury's sky
@@ -796,7 +804,7 @@ let chromeNow = false, grouped = false;
 const UNUSED_NOTE = 'Not usable in game, but found in files';   // variants flagged unused in the index
 function selectGame(gi, keep) {
   const prevTeam = keep && SHIP_INDEX[teamIdx] ? SHIP_INDEX[teamIdx].id : null;
-  gameIdx = gi; SHIP_INDEX = SHIP_GAMES[gi].teams; setFontGame(SHIP_GAMES[gi].id);
+  gameIdx = gi; SHIP_INDEX = SHIP_GAMES[gi].teams; setFontGame(SHIP_GAMES[gi].id); probeFor(SHIP_GAMES[gi].id);
   const game = SHIP_GAMES[gi], same = SHIP_GAMES.filter(g => g.title === game.title);
   if ($('selGame')) $('selGame').value = game.title;
   $('platform').innerHTML = '';
@@ -1046,7 +1054,9 @@ function draw(t) {
       gl.uniform1f(U.uUseN, nmap ? 1 : 0); gl.uniform1f(U.uSpecP, useTex && g.specP ? g.specP : 0);
       if (g.shine && useTex) {      // per-team values stored in the Vita ship's model file
         const h = g.shine;
-        gl.uniform3fv(U.uShine, h.rgb); gl.uniform4f(U.uShineK, h.scale, h.power, h.min, h.fade); gl.uniform1f(U.uShineR, cubeFor(SHIP_GAMES[gameIdx].id) ? h.refl : 0);
+        gl.uniform3fv(U.uShine, h.rgb); gl.uniform4f(U.uShineK, h.scale, h.power, h.min, h.fade); const probe = probeFor(SHIP_GAMES[gameIdx].id);
+        if (probe) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, probe); }
+        gl.uniform1f(U.uShineR, probe ? h.refl : 0);
         gl.uniform3f(U.uAmb, 0.5, 0.5, 0.5); gl.uniform3f(U.uSun, 0.65, 0.65, 0.65);       // this viewer's neutral light
       }
       gl.uniform1f(U.uNitro, g.shine && useTex ? 3 : nitro); gl.uniform1f(U.uClock, (performance.now() / 1000) % 1); gl.uniform1f(U.uRefl, $('oEnv').checked ? 1 : 0);
