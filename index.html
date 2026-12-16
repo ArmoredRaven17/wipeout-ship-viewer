@@ -165,6 +165,7 @@ function SHIP_GAME(g) { SHIP_GAMES.push(g); }
 <script src="data/hdvita/index.js" onerror="void 0"></script>
 <script src="data/hdvita/env.js" onerror="void 0"></script>
 <script src="data/2048/index.js" onerror="void 0"></script>
+<script src="data/2048/halo.js" onerror="void 0"></script>
 <script src="data/asset-sites.js" onerror="void 0"></script>
 <script src="data/omega/index.js" onerror="void 0"></script>
 <script src="data/omega/env.js" onerror="void 0"></script>
@@ -391,6 +392,14 @@ void main() {
     o = vec4(p * p * uFlatCol * (p.r * p.r), 1.0); return;       // drawn additively here; the blend mode is not in the shader
   }
   if (uFlat > 0.5) { o = vec4(uFlatCol, 1.0); return; }
+  if (uFlame > 1.5) {
+    // 2048's engine glow, from the Vita "2048_engine_additive" shader: the flame lookup below, times the mesh's
+    // vertex alpha (zero at the rim) and a gradient over how squarely the surface faces the camera. Added to the picture.
+    float nz = texture(uTex, vec2(vUv.x, vUv.y + uFlameP.x)).a;
+    vec3 fc = texture(uTex, vec2(2.0 * vUv.x, 2.0 * vUv.y + nz)).rgb * uFlameP.y;
+    float face = texture(uEnv, vec2(dot(normalize(vN), -normalize(vV)))).a;
+    o = vec4(fc * face * min(vCol.a * 2.008, 1.0), 1.0); return;
+  }
   if (uFlame > 0.5) {
     // Engine flame, as the PS3 "flame_test" shader draws it: the texture's alpha, scrolled
     // along the flame, wobbles the colour lookup; the shell fades towards its silhouette;
@@ -602,7 +611,7 @@ function makeCube(faces) {
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   return t;
 }
-const probes = {};
+const probes = {}; let haloTex = null;
 function probeFor(game) {       // Vita Fury: a light probe picture from one of the game's tracks (build_hdvita.py)
   const url = typeof SHIP_PROBE !== 'undefined' && SHIP_PROBE[game];
   if (!(game in probes)) probes[game] = url ? makeTexture(url, 'linear') : null;
@@ -1081,6 +1090,13 @@ function draw(t) {
       gl.uniform1f(U.uChrome, chrome && !reflK ? (cube ? 2 : 1) : 0);
       gl.uniform1f(U.uUseTex, useTex || add ? 1 : 0);
       gl.uniform1f(U.uAddA, add && g.addA ? 1 : 0);
+      const halo = add && g.texName === '2048_engine_additive' && window.SHIP_HALO;
+      if (halo) {
+        haloTex = haloTex || makeTexture(halo.facing, 'linear');
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, haloTex);
+        gl.uniform2f(U.uFlameP, (performance.now() / 1000 * halo.speed) % 1, halo.scale);
+      }
+      gl.uniform1f(U.uFlame, halo ? 2 : 0);
       // Fury's plain "diffuse_vcol" shader is paint x vertex colour x light and nothing else: no highlight
       gl.uniform1f(U.uLit, add || g.plume != null ? 0 : /^(detonator_)?diffuse_vcol$/.test(g.texName || '') ? 0.75 : 1);
       // Ship lights: each light reads one column of the "colours_flashing" strip, and the game runs
