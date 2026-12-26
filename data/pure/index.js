@@ -229,6 +229,150 @@ SHIP_GAME({
      "tris": 304
     }
    ]
+  },
+  {
+   "id": "goteki",
+   "name": "Goteki 45",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/goteki_ship.js",
+     "tris": 662
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/goteki_vr.js",
+     "tris": 594
+    }
+   ]
+  },
+  {
+   "id": "icaras",
+   "name": "Icaras",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/icaras_ship.js",
+     "tris": 291
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/icaras_vr.js",
+     "tris": 230
+    }
+   ]
+  },
+  {
+   "id": "tigron",
+   "name": "Tigron",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/tigron_ship.js",
+     "tris": 827
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/tigron_vr.js",
+     "tris": 285
+    }
+   ]
+  },
+  {
+   "id": "vanuber",
+   "name": "Van-Uber",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/vanuber_ship.js",
+     "tris": 1296
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/vanuber_vr.js",
+     "tris": 969
+    }
+   ]
+  },
+  {
+   "id": "daxter",
+   "name": "Daxtinator",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/daxter_ship.js",
+     "tris": 648
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/daxter_vr.js",
+     "tris": 260
+    }
+   ]
+  },
+  {
+   "id": "jak_x_1",
+   "name": "HavenZoomer",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/jak_x_1_ship.js",
+     "tris": 561
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/jak_x_1_vr.js",
+     "tris": 220
+    }
+   ]
+  },
+  {
+   "id": "socom",
+   "name": "Guardian",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/socom_ship.js",
+     "tris": 375
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/socom_vr.js",
+     "tris": 272
+    }
+   ]
+  },
+  {
+   "id": "socom_ftb",
+   "name": "Patriot",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/socom_ftb_ship.js",
+     "tris": 375
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/socom_ftb_vr.js",
+     "tris": 272
+    }
+   ]
   }
  ]
 });
