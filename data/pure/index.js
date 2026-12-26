@@ -213,24 +213,6 @@ SHIP_GAME({
    ]
   },
   {
-   "id": "medievil",
-   "name": "MediEvil",
-   "variants": [
-    {
-     "id": "ship",
-     "name": "Race",
-     "file": "pure/medievil_ship.js",
-     "tris": 570
-    },
-    {
-     "id": "vr",
-     "name": "VR",
-     "file": "pure/medievil_vr.js",
-     "tris": 304
-    }
-   ]
-  },
-  {
    "id": "goteki",
    "name": "Goteki 45",
    "variants": [
@@ -299,6 +281,24 @@ SHIP_GAME({
      "name": "VR",
      "file": "pure/vanuber_vr.js",
      "tris": 969
+    }
+   ]
+  },
+  {
+   "id": "medievil",
+   "name": "MediEvil",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/medievil_ship.js",
+     "tris": 570
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/medievil_vr.js",
+     "tris": 304
     }
    ]
   },
