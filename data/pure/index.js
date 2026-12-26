@@ -195,24 +195,6 @@ SHIP_GAME({
    ]
   },
   {
-   "id": "zone",
-   "name": "Zone",
-   "variants": [
-    {
-     "id": "ship",
-     "name": "Race",
-     "file": "pure/zone_ship.js",
-     "tris": 1374
-    },
-    {
-     "id": "vr",
-     "name": "VR",
-     "file": "pure/zone_vr.js",
-     "tris": 245
-    }
-   ]
-  },
-  {
    "id": "goteki",
    "name": "Goteki 45",
    "variants": [
@@ -281,6 +263,24 @@ SHIP_GAME({
      "name": "VR",
      "file": "pure/vanuber_vr.js",
      "tris": 969
+    }
+   ]
+  },
+  {
+   "id": "zone",
+   "name": "Zone",
+   "variants": [
+    {
+     "id": "ship",
+     "name": "Race",
+     "file": "pure/zone_ship.js",
+     "tris": 1374
+    },
+    {
+     "id": "vr",
+     "name": "VR",
+     "file": "pure/zone_vr.js",
+     "tris": 245
     }
    ]
   },
