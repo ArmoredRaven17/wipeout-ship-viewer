@@ -80,7 +80,7 @@
   #titleLogo { height:38px; max-width:190px; object-fit:contain; }
   #titleLogo:not([src]) { display:none; }
   #titlebar { height:4px; width:120px; margin:8px 0 7px; background:linear-gradient(90deg, var(--accent) 0 70%, var(--accent2) 70% 100%); transform:skewX(-30deg); transform-origin:left; }
-  #stats { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
+  #stats { color:var(--dim); white-space:pre-line; font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
   #variants { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; pointer-events:auto; max-width:60%; }
   #variants button, #modes button, #classes button { background:rgba(12,15,21,.82); color:var(--dim); padding:7px 14px 6px; clip-path:var(--cut);
     box-shadow: inset 0 -2px 0 rgba(var(--a),.3); }
@@ -929,8 +929,8 @@ function select(ti, vid) {
   $('variants').innerHTML = '';
   for (const x of team.variants) {
     const b = document.createElement('button');
-    bm(b, 'text', x.name.toUpperCase() + (x.unused ? ' *' : ''), 16); b.className = x.id === v.id ? 'on' : '';
-    if (x.unused) b.title = UNUSED_NOTE;
+    bm(b, 'text', x.name.toUpperCase() + (x.unused || x.note ? ' *' : ''), 16); b.className = x.id === v.id ? 'on' : '';
+    if (x.unused || x.note) b.title = x.note || UNUSED_NOTE;      // note: this variant's own remark, from the index
     b.onclick = () => select(ti, x.id);
     $('variants').appendChild(b);
   }
@@ -943,7 +943,7 @@ function select(ti, vid) {
     if (!cache[key].complete) { cache[key].ready.then(show); return; }
     loading(null); model = cache[key]; chromeNow = !!v.chrome; fail(''); themeForModel(model);
     $('stats').textContent = v.name + ' · ' + model.data.tris.toLocaleString() + ' triangles · ' + model.data.textures.length + ' textures'
-      + (v.unused ? ' · * ' + UNUSED_NOTE : '');
+      + (v.unused || v.note ? '\n* ' + (v.note || UNUSED_NOTE) : '');
     $('sheets').innerHTML = '';
     model.data.textures.forEach((url, i) => {
       if (!url) return;

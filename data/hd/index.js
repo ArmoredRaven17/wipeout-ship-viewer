@@ -521,10 +521,18 @@ SHIP_GAME({
    "variants": [
     {
      "id": "livery1",
-     "name": "Standard",
+     "name": "Standard (In Game)",
      "file": "hd/harimau_livery1.js",
      "tris": 24958,
      "key": "harimau_livery1"
+    },
+    {
+     "id": "livery1_alpha",
+     "name": "Standard (Alpha Fix)",
+     "file": "hd/harimau_livery1_alpha.js",
+     "tris": 24958,
+     "key": "harimau_livery1_alpha",
+     "note": "Not in the game: alpha taken from the Vita version"
     },
     {
      "id": "livery2",
